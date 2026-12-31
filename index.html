@@ -1165,7 +1165,7 @@ class FootballScene3D extends React.Component {
    this.box(g,0,.06,a.cz,w+.6,.12,d+.6,"#bbb3a4",target,"stone");
    const theme=cartoonPalette(zone),body=this.box(g,0,H/2,a.cz,w,H,d,theme.wall[(p.x+p.y)%theme.wall.length],target,"plaster");body.castShadow=true;
    this.box(g,0,.22,a.cz,w+.08,.44,d+.08,"#9f9b8c",target,"stone");
-   if(a.roof>1){this.box(g,0,H-.035,a.cz,w+.66,.14,d+.65,"#a89b86",target,"wood");const T=this.T,sh=new T.Shape();sh.moveTo(-(w+.55)/2,0);sh.lineTo(0,a.roof);sh.lineTo((w+.55)/2,0);sh.closePath();const geo=new T.ExtrudeGeometry(sh,{depth:d+.55,bevelEnabled:false});geo.translate(0,H,a.cz-(d+.55)/2);geo.computeVertexNormals();this.shape(g,geo,theme.roof,0,0,0,target,"roof").castShadow=true;this.softbox(g,0,H+a.roof+.035,a.cz,.23,.14,d+.64,theme.roof,target);this.box(g,-w*.22,H+a.roof*.65,a.cz-.6,.48,1.3,.48,"#937863",target,"brick");}
+   if(a.roof>1){this.box(g,0,H-.035,a.cz,w+.66,.14,d+.65,"#a89b86",target,"wood");const T=this.T,hip=t==="villa",geo=this.roofMesh(hip);geo.scale(w+.55,a.roof,d+.55);geo.translate(0,H,a.cz);const roofMesh=this.shape(g,geo,theme.roof,0,0,0,target,"plain");roofMesh.material=new T.MeshStandardMaterial({color:theme.roof,map:this.architectureTexture("roof"),roughness:.87,side:T.DoubleSide});roofMesh.castShadow=true;this.softbox(g,0,H+a.roof+.035,a.cz,.23,.14,hip?d*.52:d+.64,theme.roof,target);this.box(g,-w*.22,H+a.roof*.65,a.cz-.6,.48,1.3,.48,"#937863",target,"brick");}
    else{this.box(g,0,H+a.roof/2,a.cz,w+.26,a.roof,d+.26,trim,target,"stone");this.box(g,0,H+.31,a.cz,w-.65,.10,d-.65,"#797e78",target,"stone");for(const k of [-1,1])this.box(g,k*(w/2-.07),H+.47,a.cz,.14,.24,d-.3,trim,target,"stone");}
    const dw=retail?1.35:.96,dh=a.door,doorStart=g.children.length;this.box(g,0,dh/2,f+.027,dw+.20,dh+.12,.075,trim,target,"stone");this.box(g,0,dh/2,f+.071,dw,dh,.06,retail?"#3b5866":"#625343",target,retail?"glass":"wood");
    if(!retail){for(const y of [.51,1.45])this.box(g,0,y,f+.112,dw*.68,.66,.025,"#786955",target,"wood");this.ball(g,dw*.32,1.03,f+.15,.037,"#bcac7c",target);}else{this.box(g,0,dh/2,f+.11,.055,dh,.035,"#c9c4b5",target,"metal");this.box(g,0,.98,f+.15,dw*.65,.06,.05,"#b2b8b2",target,"metal");}
@@ -1198,7 +1198,7 @@ class FootballScene3D extends React.Component {
  }
  roofMesh(hipped=false){
    const T=this.T,frontL=[-.5,0,.5],frontR=[.5,0,.5],backL=[-.5,0,-.5],backR=[.5,0,-.5],ridgeF=[0,1,hipped?.25:.5],ridgeB=[0,1,hipped?-.25:-.5],pos=[],uv=[];
-   const tri=(a,b,c,coords)=>{pos.push(...a,...b,...c);uv.push(...coords);};
+   const tri=(a,b,c,coords)=>{pos.push(...a,...c,...b);uv.push(coords[0],coords[1],coords[4],coords[5],coords[2],coords[3]);};
    tri(frontL,ridgeF,frontR,[0,0,.5,1,1,0]);tri(backR,ridgeB,backL,[0,0,.5,1,1,0]);
    tri(backL,ridgeB,ridgeF,[0,0,0,1,1,1]);tri(backL,ridgeF,frontL,[0,0,1,1,1,0]);
    tri(frontR,ridgeF,ridgeB,[0,0,0,1,1,1]);tri(frontR,ridgeB,backR,[0,0,1,1,1,0]);
