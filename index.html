@@ -1180,18 +1180,48 @@ class FootballScene3D extends React.Component {
    // Narrow paved pedestrian routes along the gaps between blocks, skipping existing venues.
    for(let z=0;z<WORLD_H;z+=1)for(let x=0;x<WORLD_W-1;x++){if(ROAD_Y.includes(z)||ROAD_X.some(a=>Math.abs(a-x-.5)<.5)||!lots.some(p=>Math.hypot(p.x-x-.5,p.z-z)<.95))continue;let clear=true;for(let t=.05;t<1;t+=.1){if(venueCollision(places,x+t,z,.065)||lotCollision(places,x+t,z,.065)){clear=false;break;}}if(clear)paths.push([x+.5,z,.86,.10]);}
    if(paths.length){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,.004,1),this.material("#b7b5a7","stone"),paths.length);paths.forEach(([x,z,w,d],i)=>{dummy.position.set(x,.001,z);dummy.scale.set(w,1,d);dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;this.scene.add(mesh);}
-   // Streetlights close to junctions and a small set of trees along avenues.
-   for(const x of ROAD_X)for(const z of ROAD_Y){if((x+z)%3!==0)continue;const px=x+.255,pz=z+.255;if(venueCollision(places,px,pz,.06)||lotCollision(places,px,pz,.06))continue;const g=new T.Group();g.position.set(px,0,pz);g.scale.setScalar(5.5/M);this.scene.add(g);this.blocks.push({g,x:px,z:pz});this.lamp(g,0,0,true);}
+
+ }
+
+
+ buildStreets(places){
+   const T=this.T,M=OUT_M,plan=streetPlan(places),dummy=new T.Object3D(),batches=new Map(),geo=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(.5,.5,1,12),sphere=new T.IcosahedronGeometry(.5,1);
+   const mats={asphalt:this.material("#555b5d","asphalt"),paving:this.material("#b7b2a5","stone"),curb:this.material("#a49f91","stone"),paint:this.material("#e8e5d7"),metal:this.material("#62716c","metal"),wood:this.material("#937758","wood"),dark:this.material("#323d3e"),glass:this.material("#6a9da8","glass"),green:this.material("#668655"),color:new T.MeshStandardMaterial({color:"#ffffff",roughness:.72}),light:new T.MeshStandardMaterial({color:"#fff2cc",emissive:"#ffe3a2",emissiveIntensity:0,roughness:.42})};
+   const add=(kind,x,y,z,w,h,d,angle=0,color=null,shape="box")=>{const cx=Math.floor(x/4)*4+2,cz=Math.floor(z/4)*4+2,key=cx+","+cz+"|"+kind+"|"+shape;if(!batches.has(key))batches.set(key,{cx,cz,kind,shape,items:[]});batches.get(key).items.push({x:x-cx,y,z:z-cz,w,h,d,angle,color});};
+   const local=(kind,p,x,y,z,w,h,d,color=null,shape="box",rot=0)=>{const c=Math.cos(p.angle),sn=Math.sin(p.angle);add(kind,p.x+(x*c+z*sn)/M,y/M,p.z+(-x*sn+z*c)/M,w/M,h/M,d/M,p.angle+rot,color,shape);};
+   for(const q of plan.segments){const len=q.to-q.from,mid=(q.from+q.to)/2,v=q.axis==="z",angle=v?0:Math.PI/2;
+     const strip=(kind,offset,y,width,height)=>add(kind,v?q.road+offset:mid,y,v?mid:q.road+offset,width/M,height,len,angle);
+     strip("asphalt",0,.0005,7,.004);
+     for(const side of [-1,1]){strip("paving",side*.2225,.0055,1.9,.006);strip("curb",side*.1785,.0048,.14,.007);strip("paint",side*.157,.003, .095,.0007);}
+     for(let t=q.from+.17;t<q.to-.12;t+=.40)add("paint",v?q.road:t,.003,v?t:q.road,.12/M,.0008,3/M,angle);
+     for(let t=q.from+.25;t<q.to-.13;t+=.82)for(const side of [-1,1]){const x=v?q.road+side*.163:t,z=v?t:q.road+side*.163;add("dark",x,.0034,z,.26/M,.0007,.54/M,angle);for(let n=-2;n<=2;n++)add("metal",x+(v?0:n*.075/M),.004,z+(v?n*.075/M:0),.22/M,.0006,.025/M,angle);}
+   }
+   for(const j of plan.junctions){const {x,z}=j;add("asphalt",x,.0005,z,.55,.004,.55);
+     for(const a of [-1,1])for(const b of [-1,1]){add("paving",x+a*.2225,.0018,z+b*.2225,.095,.0035,.095);add("curb",x+a*.265,.0035,z+b*.265,.012,.007,.012);}
+     // Four zebra crossings, each across the carriageway and behind the junction centre.
+     for(const side of [-1,1]){for(let k=-3;k<=3;k++){add("paint",x+k*.042,.0033,z+side*.224,.024,.0008,.10);add("paint",x+side*.224,.0033,z+k*.042,.024,.0008,.10,Math.PI/2);}
+       add("paint",x+side*.0875,.0035,z+side*.302,.155,.0008,.018);
+       add("paint",x+side*.302,.0035,z-side*.0875,.155,.0008,.018,Math.PI/2);
+       for(const k of [-1,1]){add("color",x+k*.222,.0036,z+side*.224,.07,.001,.076,0,"#c0a76e");add("color",x+side*.224,.0036,z+k*.222,.076,.001,.07,0,"#c0a76e");}
+     }
+     if((x+z)%3===0){add("dark",x+.072,.0032,z+.065,.55/M,.0008,.55/M,0,null,"cyl");add("metal",x+.072,.0038,z+.065,.39/M,.0006,.39/M,0,null,"cyl");}
+   }
+   for(const p of plan.props){const L=(...a)=>local(...a),modern=["east","sport","lux"].includes(p.zone);
+     if(p.kind==="lamp"){L("metal",p,0,2.65,0,.115,5.3,.115,null,"cyl");L("dark",p,0,.20,0,.24,.40,.24,null,"cyl");L("metal",p,0,5.24,.39,.10,.10,.82);L("dark",p,0,5.20,.78,.28,.14,.64);L("light",p,0,5.11,.78,.21,.035,.49);}
+     else if(p.kind==="signal"){L("metal",p,0,1.62,0,.12,3.24,.12,null,"cyl");L("dark",p,0,2.83,0,.34,.85,.23);for(let i=0;i<3;i++){L("color",p,0,3.09-i*.26,.13,.18,.18,.07,["#bd5145","#a28b3c","#4e9363"][i],"sphere");L("dark",p,0,3.18-i*.26,.20,.25,.055,.20);}}
+     else if(p.kind==="sign"){L("metal",p,0,1.30,0,.09,2.60,.09,null,"cyl");L("color",p,0,2.35,.025,.62,.62,.06,"#e8e6d9","sphere");L("color",p,0,2.35,.063,.48,.48,.045,"#426c91","sphere");L("paint",p,0,2.35,.10,.29,.052,.025);}
+     else if(p.kind==="bench"){for(const k of [-1,1])L("metal",p,k*.65,.24,0,.095,.48,.53);for(let i=0;i<4;i++){L("wood",p,0,.47,(i-1.5)*.135,1.65,.075,.11);L("wood",p,0,.74+i*.105,-.23,1.65,.082,.075);}for(const k of [-1,1])L("metal",p,k*.70,.70,-.22,.075,.51,.075);}
+     else if(p.kind==="bin"){L("metal",p,0,.43,0,.39,.82,.39,null,"cyl");L("dark",p,0,.86,0,.46,.075,.46,null,"cyl");L("dark",p,0,.71,.18,.25,.14,.055);}
+     else if(p.kind==="bollard"){L("metal",p,0,.42,0,.15,.84,.15,null,"cyl");L("paint",p,0,.64,0,.16,.12,.16,null,"cyl");}
+     else if(p.kind==="bus"){for(const k of [-1,1]){L("metal",p,k*1.35,1.19,-.45,.09,2.38,.09);L("glass",p,k*1.35,1.17,0,.065,1.96,.98);}L("glass",p,0,1.24,-.45,2.70,2.0,.07);L("metal",p,0,2.42,0,2.94,.13,1.25);L("wood",p,0,.46,-.20,2.05,.10,.38);L("color",p,-1.34,2.12,-.40,.46,.34,.075,"#427eaa");}
+   }
+   const groups=new Map();for(const batch of batches.values()){const {cx,cz,kind,shape,items}=batch,key=cx+","+cz;if(!groups.has(key)){const g=new T.Group();g.position.set(cx,0,cz);this.scene.add(g);this.blocks.push({g,x:cx,z:cz,urban:true});groups.set(key,g);}const mesh=new T.InstancedMesh(shape==="cyl"?cylinder:shape==="sphere"?sphere:geo,mats[kind],items.length);for(let i=0;i<items.length;i++){const a=items[i];dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(0,a.angle,0);dummy.scale.set(a.w,a.h,a.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);if(a.color)mesh.setColorAt(i,new T.Color(a.color));}mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=["wood","metal","dark"].includes(kind);groups.get(key).add(mesh);if(kind==="light")this.nightLights.push(mesh);}
  }
 
  city(places){
    const T=this.T,M=OUT_M;this.box(this.scene,(WORLD_W-1)/2,-.12,(WORLD_H-1)/2,110,.20,100,"#829c70",null,"grass");this.box(this.scene,(WORLD_W-1)/2,-.028,(WORLD_H-1)/2,WORLD_W,.054,WORLD_H,"#8da773",null,"grass");
    this.blocks=[];this.nightLights=[];const vertical=ROAD_X,horizontal=ROAD_Y;
-   for(const x of vertical){this.box(this.scene,x,.001,(WORLD_H-1)/2,7/M,.004,WORLD_H,"#555e61",null,"asphalt");for(const k of [-1,1])this.box(this.scene,x+k*4.45/M,.003,(WORLD_H-1)/2,1.9/M,.007,WORLD_H,"#c0bcae",null,"stone");}
-   for(const z of horizontal){this.box(this.scene,(WORLD_W-1)/2,.0015,z,WORLD_W,.004,7/M,"#555e61",null,"asphalt");for(const k of [-1,1])this.box(this.scene,(WORLD_W-1)/2,.0035,z+k*4.45/M,WORLD_W,.007,1.9/M,"#c0bcae",null,"stone");}
-   const lines=[],dummy=new T.Object3D();for(const x of vertical)for(let z=0;z<WORLD_H;z+=.4)if(!horizontal.some(y=>Math.abs(y-z)<.27))lines.push([x,.004,z,0]);for(const z of horizontal)for(let x=0;x<WORLD_W;x+=.4)if(!vertical.some(y=>Math.abs(y-x)<.27))lines.push([x,.0045,z,Math.PI/2]);
-   const line=new T.InstancedMesh(new T.BoxGeometry(.12/M,.002,3/M),this.material("#e1dfd3"),lines.length);lines.forEach(([x,y,z,a],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.updateMatrix();line.setMatrixAt(i,dummy.matrix);});line.instanceMatrix.needsUpdate=true;this.scene.add(line);
-   const cross=[];for(const x of vertical)for(const z of horizontal)for(let i=-3;i<=3;i++)cross.push([x+i*.85/M,.005,z+.235,0],[x+.235,.005,z+i*.85/M,Math.PI/2]);const stripes=new T.InstancedMesh(new T.BoxGeometry(.40/M,.0015,2.5/M),this.material("#efeee3"),cross.length);cross.forEach(([x,y,z,a],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,a,0);dummy.updateMatrix();stripes.setMatrixAt(i,dummy.matrix);});stripes.instanceMatrix.needsUpdate=true;this.scene.add(stripes);
+   this.buildStreets(places);
    for(const p of places){if(p.id==="street")continue;const x=p.x,z=p.y,type=p.type||p.id,target={kind:"place",id:p.id},g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});const m=this.metricGroup(g,0,0);
      if(p.landmark==="stadium"){const a=dimensions(p),arena=this.metricGroup(g,a.cx/M,a.cz/M);this.metricPitch(arena,90,45,target,true);for(const k of [-1,1]){for(let j=0;j<5;j++)this.box(arena,0,.4+j*.65,k*(23+j*.65),91,.65,.65,j%2?"#708b9d":"#a5b2b8",target,"stone");this.box(arena,0,3.8,k*25,92,.30,4.2,"#ccd2ce",target,"metal");for(const x of [-43,43])this.box(arena,x,3,k*25,.25,6,.25,"#7a8a91",target,"metal");}this.box(arena,0,1.65,26,8,3.3,.60,"#64777e",target,"stone");this.facadeSign(arena,p.name,0,3.2,26.35,7,.6,target);this.tag(g,p.name,0,8/M,0,5/M);}
      else if(type==="pitch"){const large=p.landmark==="largePitch";this.metricPitch(m,large?60:40,large?40:25,target);this.tag(g,p.name,0,2.7/M,0,3/M);}
@@ -1199,7 +1229,7 @@ class FootballScene3D extends React.Component {
      else{this.metricBuilding(m,p,target);this.tag(g,p.name,0,buildingHeight(p)+.8/M,0,3.6/M);}
    }
    this.addCityBlocks(places);this.addStreetConnectors(places);this.addGreenery(places,vertical,horizontal);this.addStreetDetail(places);for(const p of places){if(p.id==="street"||p.type==="pitch"||p.landmark)continue;const a=dimensions(p);if(!solidVenue(p))continue;this.streetProps.push({x:p.x+(a.w*.5+.7)/OUT_M,z:p.y-.01,kind:(p.x+p.y)%3===0?"hydrant":(p.x+p.y)%3===1?"bin":"utility",angle:(p.x%4)*Math.PI/2});}
-   for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z)||lotCollision(places,x+.12,z-.15,.19))continue;if((x*7+z*13)%13===0){const g=new T.Group();g.position.set(x+.22,0,z+.18);this.scene.add(g);this.blocks.push({g,x,z});const lamp=new T.Group();lamp.scale.setScalar(5.5/M);g.add(lamp);this.lamp(lamp,0,0,x>=10);}else if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
+   for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z)||lotCollision(places,x+.12,z-.15,.19))continue;if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
  }
  addGreenery(places,vertical,horizontal){
    const T=this.T;const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute([-.0012,0,0,.0012,0,0,.0004,.007,.0008,-.0012,0,0,.0004,.007,.0008,0,.005,.0012],3));geo.computeVertexNormals();const mat=new T.MeshStandardMaterial({color:"#89a269",roughness:1,side:T.DoubleSide});
@@ -1248,7 +1278,7 @@ class FootballScene3D extends React.Component {
    if(hit){this.props.onTarget(hit.object.userData.target);return;}
    const v=new T.Vector3();if(this.ray.ray.intersectPlane(this.plane,v))this.props.onPoint(Math.round(v.x),Math.round(v.z));
  }
- clipThirdCamera(anchor,desired,l,places,objects){const m=metres(l.inside),dir=desired.clone().sub(anchor),len=dir.length();dir.normalize();const hit=(x,y,z)=>{if(l.inside){if(y<1.46&&(x<-.40||z<-.40))return true;return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+.04&&Math.abs(z-o.y)<d+.04&&y<objectHeight(o);});}return venueCollision(places,x,z,.15/m,y)||lotCollision(places,x,z,.15/m,y);};let limit=len;for(let d=.28/m;d<len;d+=.12/m){const q=anchor.clone().addScaledVector(dir,d);if(hit(q.x,q.y,q.z)){limit=Math.max(.35/m,d-.20/m);break;}}return anchor.clone().addScaledVector(dir,limit);}
+ clipThirdCamera(anchor,desired,l,places,objects){const m=metres(l.inside),dir=desired.clone().sub(anchor),len=dir.length();dir.normalize();const hit=(x,y,z)=>{if(l.inside){if(y<1.46&&(x<-.40||z<-.40))return true;return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+.04&&Math.abs(z-o.y)<d+.04&&y<objectHeight(o);});}return venueCollision(places,x,z,.15/m,y)||lotCollision(places,x,z,.15/m,y)||streetPropCollision(places,x,z,.12/m,y);};let limit=len;for(let d=.28/m;d<len;d+=.12/m){const q=anchor.clone().addScaledVector(dir,d);if(hit(q.x,q.y,q.z)){limit=Math.max(.35/m,d-.20/m);break;}}return anchor.clone().addScaledVector(dir,limit);}
  tick(t){
    if(this.dead||!this.renderer)return;this.frame=requestAnimationFrame(q=>this.tick(q));if(t-this.lastDraw<(this.props.u.graphics==='low'?30:15))return;this.lastDraw=t;
    try{
@@ -1506,14 +1536,35 @@ function nearbyLots(places,x,z){const ix=Math.floor(x),iz=Math.floor(z),out=[],i
 function lotCollision(places,x,z,pad=0,y=0){return nearbyLots(places,x,z).some(p=>Math.abs(x-p.x)<p.bw/2+pad&&Math.abs(z-p.z)<p.bd/2+pad&&y<(p.h+p.roof)/OUT_M);}
 function lotEntrance(p){return {x:p.x+Math.sin(p.angle)*(p.d/2+.55)/OUT_M,z:p.z+Math.cos(p.angle)*(p.d/2+.55)/OUT_M};}
 
+
+const streetPlanCache=new WeakMap();
+function streetPlan(places){
+ if(streetPlanCache.has(places))return streetPlanCache.get(places);
+ const segments=[],junctions=[],props=[],index=new Map(),M=OUT_M;
+ const split=(axis,road,cross,extent)=>{let from=-.48;for(const c of cross){const to=c-.275;if(to>from)segments.push({axis,road,from,to});from=c+.275;}if(from<extent-.52)segments.push({axis,road,from,to:extent-.52});};
+ for(const x of ROAD_X)split("z",x,ROAD_Y,WORLD_H);
+ for(const z of ROAD_Y)split("x",z,ROAD_X,WORLD_W);
+ const clear=(x,z,r)=>!venueCollision(places,x,z,r+.045)&&!lotCollision(places,x,z,r+.045)&&!places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<.27)&&!props.some(p=>Math.hypot(p.x-x,p.z-z)<p.radius+r+.045);
+ const add=(kind,x,z,angle,radius,zone)=>{if(x<.05||z<.05||x>WORLD_W-.75||z>WORLD_H-.75||!clear(x,z,radius))return;const p={kind,x,z,angle,radius,zone};props.push(p);const k=Math.floor(x)+","+Math.floor(z);if(!index.has(k))index.set(k,[]);index.get(k).push(p);};
+ for(const x of ROAD_X)for(const z of ROAD_Y){junctions.push({x,z,signal:(x+z)%4===0});for(const side of [-1,1]){const xx=x+side*.248,zz=z+side*.365,zone=cityZone(xx,zz);add((x+z)%4===0?"signal":"sign",xx,zz,side===1?Math.PI:0,.019,zone);}}
+ for(const q of segments){const len=q.to-q.from;if(len<.8)continue;for(let t=q.from+.42;t<q.to-.25;t+=1.38){for(const side of [-1,1]){const x=q.axis==="z"?q.road+side*.245:t,z=q.axis==="z"?t:q.road+side*.245,angle=q.axis==="z"?side*Math.PI/2:(side>0?Math.PI:0),zone=cityZone(x,z),n=Math.floor(x*19+z*13+side*7);
+   add("lamp",x,z,angle,.018,zone);
+   const p=t+.33;if(p<q.to-.18&&n%3===0)add(n%2===0?"bin":"bollard",q.axis==="z"?x:p,q.axis==="z"?p:z,angle,.022,zone);
+   if(p<q.to-.20&&n%7===0)add("bench",q.axis==="z"?q.road+side*.252:p,q.axis==="z"?p:q.road+side*.252,angle,.054,zone);
+   if(p<q.to-.25&&n%23===0&&["mid","east","sport"].includes(zone))add("bus",q.axis==="z"?q.road+side*.255:p,q.axis==="z"?p:q.road+side*.255,angle,.095,zone);
+ }}}
+ const plan={segments,junctions,props,index};streetPlanCache.set(places,plan);return plan;
+}
+function streetPropCollision(places,x,z,pad=0,y=0){const ix=Math.floor(x),iz=Math.floor(z),index=streetPlan(places).index;for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++)for(const p of index.get(i+","+j)||[]){const height=p.kind==="lamp"?5.5:p.kind==="signal"?3.2:p.kind==="bus"?2.45:p.kind==="sign"?2.6:1;if(y<height/OUT_M&&Math.hypot(x-p.x,z-p.z)<p.radius+pad)return true;}return false;}
+
 function objectFoot(o){return ({door:[0,0],car:[.46,1.10],bed:[.44,.52],fridge:[.23,.24],sofa:[.50,.27],table:[.43,.34],desk:[.43,.34],tv:[.39,.23]})[o.kind]||[.42,.34];}
 function objectHeight(o){return ({door:2.1,bed:.60,fridge:1.8,sofa:1.0,table:.76,desk:1.08,tv:1.4,car:1.48,shelf:1.8,counter:1.1}[o.kind]||1.0)/IN_M;}
 function analogWorldVector(x,y,yaw=Math.PI){const m=Math.min(1,Math.hypot(x,y));if(m<.13)return {x:0,y:0,m:0};const xx=Math.cos(yaw)*x-Math.sin(yaw)*y,yy=Math.sin(yaw)*x+Math.cos(yaw)*y,len=Math.hypot(xx,yy)||1;return {x:xx/len,y:yy/len,m:(m-.13)/.87};}
-function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1,pad=.27/metres(inside);if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;if(inside)return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+pad&&Math.abs(y-o.y)<d+pad;});if(venueCollision(places,x,y,pad)||lotCollision(places,x,y,pad))return true;if(s.life.travel!=="vehicle"){for(const c of parkedStreetCars(places))if(Math.abs(x-c.x)<.047+pad&&Math.abs(y-c.y)<.109+pad)return true;if(s.life.car&&Math.abs(x-s.life.car.x-.16)<.047+pad&&Math.abs(y-s.life.car.y-.14)<.109+pad)return true;}return false;}
+function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1,pad=.27/metres(inside);if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;if(inside)return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+pad&&Math.abs(y-o.y)<d+pad;});if(venueCollision(places,x,y,pad)||lotCollision(places,x,y,pad)||streetPropCollision(places,x,y,pad))return true;if(s.life.travel!=="vehicle"){for(const c of parkedStreetCars(places))if(Math.abs(x-c.x)<.047+pad&&Math.abs(y-c.y)<.109+pad)return true;if(s.life.car&&Math.abs(x-s.life.car.x-.16)<.047+pad&&Math.abs(y-s.life.car.y-.14)<.109+pad)return true;}return false;}
 function uprightLimit(horizontal,vertical,maxDegrees){const y=Math.max(.000001,vertical),angle=Math.max(0,maxDegrees)*Math.PI/180;return Math.min(Math.max(0,horizontal),y*Math.tan(angle));}
 function locomotionWeights(speed,walking=true){const v=walking?Math.max(0,speed):0,cl=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=cl(x);return x*x*(3-2*x);},moving=smooth(v/.55),jog=smooth((v-1.6)/1.1),run=smooth((v-2.85)/1.55);return {idle:1-moving,walk:moving*(1-jog)*(1-run),jog:moving*jog*(1-run),run:moving*run};}
 function strideCycle(speed){const v=Math.max(0,speed),t=Math.max(0,Math.min(1,(v-1.6)/1.2)),r=Math.max(0,Math.min(1,(v-2.8)/1.6));return (.68+(.55*t)+(.48*r)+Math.min(1,v/1.6)*.52);}
-function groundHeight(x,z,inside){if(inside)return 0;const road=ROAD_X.some(q=>Math.abs(x-q)<.175)||ROAD_Y.some(q=>Math.abs(z-q)<.175),curb=ROAD_X.some(q=>Math.abs(Math.abs(x-q)-.2225)<.0475)||ROAD_Y.some(q=>Math.abs(Math.abs(z-q)-.2225)<.0475);return curb?.007:road?.0035:0;}
+function groundHeight(x,z,inside){if(inside)return 0;const a=Math.min(...ROAD_X.map(q=>Math.abs(x-q))),b=Math.min(...ROAD_Y.map(q=>Math.abs(z-q))),near=Math.min(a,b),other=Math.max(a,b);if(near<.175)return .0025;if(near<.27){if(other<.275)return .0035;return .0025+Math.min(1,(other-.275)/.11)*.006;}return 0;}
 function advanceMotion(p,input,dt,blocked,vehicle=false,inside=false){
  const v=analogWorldVector(input.x,input.y,input.yaw),intensity=v.m,maximum=vehicle?12:1.65+3.15*Math.max(0,(intensity-.70)/.30),speed=intensity*maximum/metres(inside);
  const M=metres(inside),oldSpeed=Math.hypot(p.vx,p.vy),desiredX=v.x*speed,desiredY=v.y*speed,dx=desiredX-p.vx,dy=desiredY-p.vy,len=Math.hypot(dx,dy),accel=vehicle?9:intensity===0?8.8:speed<oldSpeed?6.5:5.7,limit=accel*dt/M,blend=len>.000001?Math.min(1,limit/len):1;
@@ -1750,7 +1801,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.22"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.23"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
