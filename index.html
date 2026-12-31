@@ -85,6 +85,8 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .soft-theme .sim-stage:after{box-shadow:inset 0 0 66px #10221a16}.soft-theme .sim-camera .iso-mode-label{font-size:9px;letter-spacing:.025em}.soft-theme .sim-actionbuttons .primary{background:linear-gradient(145deg,#c8f797,#a6d86e);box-shadow:0 6px 24px #10281b66;border:1px solid #e8ffd5}.soft-theme .sim-bottom .fl-stick{border-color:#f3f9e66b;background:radial-gradient(circle,#22342c38 0 35%,#14251c86 72%)}.soft-theme .fl-knob{background:linear-gradient(145deg,#e1f1d6,#89a689)}.soft-theme .sim-hint{background:#15281ed0}.soft-theme .soft-player{border-color:#ffffff20}
 
 .asset-status{position:absolute;bottom:2px;left:8px;z-index:1;color:#e5eee3;font-size:9px;letter-spacing:.01em;background:#14271fc0;border-radius:4px;padding:2px 6px;pointer-events:none}
+
+.asset-credits{position:fixed;right:7px;bottom:2px;z-index:4;font-size:9px;color:#c5d3c7;background:#13271fd9;padding:2px 6px;border-radius:4px;text-decoration:none}
 </style></head><body><div id="boot-help" style="max-width:640px;margin:32px auto;padding:24px;background:#fff;color:#15232c;border-radius:12px;font-family:Arial,sans-serif;line-height:1.55"><h1 style="font-size:25px;margin-bottom:12px">Football Life — Le origini</h1><p id="boot-message">Il gioco si sta avviando. Se questa schermata resta visibile, il visualizzatore non sta eseguendo JavaScript.</p><p style="margin-top:12px">Apri il file <strong>Football-Life-avvio.html</strong> in un vero browser (Chrome, Edge o Firefox su PC), non nell'anteprima di ChatGPT, File o di un archivio ZIP.</p><noscript><p style="margin-top:12px;font-weight:bold">JavaScript è disattivato: il gioco non può avviarsi in questa anteprima.</p></noscript><p id="boot-error" style="margin-top:12px;overflow-wrap:anywhere"></p></div><div id="root"></div><script>(function(){window.addEventListener('error',function(e){var box=document.getElementById('boot-help');if(box){box.style.display='block';document.getElementById('boot-message').textContent='Il gioco ha incontrato un errore durante l’avvio.';document.getElementById('boot-error').textContent=e.message||'Errore JavaScript';}});setTimeout(function(){var box=document.getElementById('boot-help');if(box&&box.style.display!=='none'){if(!document.getElementById('boot-error').textContent)document.getElementById('boot-message').textContent='Avvio non completato. Ricarica il sito in Safari.';}},3000);})();</script><script>/*
  React v16.0.0
  react.production.min.js
@@ -647,7 +649,7 @@ function WorldPanel({app,s,u}){
 "use strict";
 const React=window.React, h=React.createElement;
 class FootballScene3D extends React.Component {
- constructor(props){super(props);this.state={status:"loading",detail:"",heroAsset:false,facadeAssets:0};this.host={current:null};this.setHost=node=>{this.host.current=node;};this.dead=false;}
+ constructor(props){super(props);this.state={status:"loading",detail:"",heroAsset:false,facadeAssets:0,carAssets:0};this.host={current:null};this.setHost=node=>{this.host.current=node;};this.dead=false;}
  componentDidMount(){this.dead=false;this.load();}
  async load(){
    try{
@@ -676,7 +678,7 @@ class FootballScene3D extends React.Component {
  componentWillUnmount(){this.dead=true;this.cleanup();}
  disposeScene(){
    if(!this.scene)return;const gs=new Set(),ms=new Set(),ts=new Set();
-   this.scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){ms.add(m);if(m.map)ts.add(m.map);}}});
+   this.scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){ms.add(m);for(const key of ["map","normalMap","roughnessMap","metalnessMap","aoMap","emissiveMap","bumpMap"])if(m[key])ts.add(m[key]);}}});
    for(const tex of this.textures?.values()||[])ts.add(tex);if(this.shadowTexture)ts.add(this.shadowTexture);for(const geo of this.geoCache?.values()||[])gs.add(geo);gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());if(this.sun?.shadow?.map)this.sun.shadow.map.dispose();if(this.reflectionTarget){this.reflectionTarget.dispose();this.reflectionTarget=null;}this.scene=null;
  }
 
@@ -818,14 +820,14 @@ class FootballScene3D extends React.Component {
  // Optional, locally hosted CC0 skinned models. A failed asset never interrupts the game.
  async detailLibrary(){
    if(!this.detailLibraryPromise){
-     const root=new URL("https://raw.githubusercontent.com/milosbhaimail-tech/football-life/18cf383b049cbb409a190072dcd77a0d07f93f83/assets/characters/");
+     const root=new URL("./assets/characters/",window.location.href);
      this.detailLibraryPromise=(async()=>{
        const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([
          import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js"),
          import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/meshopt_decoder.module.js")
        ]);
        await MeshoptDecoder.ready;
-       const get=async name=>{const r=await fetch(new URL(name+".json",root));if(!r.ok)throw Error("Asset "+name+" "+r.status);return r.json();};
+       const get=async name=>{try{const r=await fetch(new URL(name+".json",root));if(!r.ok)throw Error("local");return await r.json();}catch(e){const r=await fetch("https://raw.githubusercontent.com/milosbhaimail-tech/football-life/18cf383b049cbb409a190072dcd77a0d07f93f83/assets/characters/"+name+".json");if(!r.ok)throw e;return r.json();}};
        const [coach,mum,animations]=await Promise.all([get("coach"),get("mum"),get("animations")]);
        const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
        return {loader,coach,mum,animations};
@@ -936,18 +938,18 @@ class FootballScene3D extends React.Component {
  }
  keyOf(s){return (s.life.inside?"in:"+s.location+":"+s.life.furniture.join(","):"out")+":"+(s.life.car?.id||"")+":"+(s.life.car?.color||"")+":"+s.npcs.length+":"+JSON.stringify(s.life.style);}
  build(){
-   this.disposeScene();this.setState({heroAsset:false,facadeAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.shadowTexture=this.shadowMapTexture();
+   this.disposeScene();this.setState({heroAsset:false,facadeAssets:0,carAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();
    this.scene=new T.Scene();this.buildReflection();this.scene.background=new T.Color(l.inside?"#d5e0d5":"#a8c9d2");if(!l.inside){this.scene.fog=new T.Fog("#bfd8e4",13,38);this.buildSky();}
    this.ambient=new T.HemisphereLight("#fff3de","#a2a493",1.45);this.scene.add(this.ambient);
-   this.sun=new T.DirectionalLight("#fff1da",2.0);this.sun.position.set(-7,13,9);this.scene.add(this.sun);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const span=l.inside?5:1.25;Object.assign(this.sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.03,far:35});this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=.012;this.sun.shadow.radius=3;this.sun.shadow.camera.updateProjectionMatrix();
+   this.sun=new T.DirectionalLight("#fff1da",2.0);this.sun.position.set(-7,13,9);this.scene.add(this.sun);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const span=l.inside?5:1.25;Object.assign(this.sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.03,far:35});this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=l.inside?.008:.0015;this.sun.shadow.radius=3;this.sun.shadow.camera.updateProjectionMatrix();
    if(l.inside)this.room(this.props.objects);else this.city(places);
    const outfit=l.style;this.player=this.person(styleItem("shirts",outfit.equipped.shirts)[3],"#d9aa87",null,true,outfit);
    this.normalizePerson(this.player,HERO_M,l.inside);this.player.userData.model.rotation.y=Math.PI-(this.props.getView?.().yaw||0);
-   this.carActor=this.vehicle(l.car?.color||"#e4ba70",null);this.carActor.visible=false;
-   this.parked=this.vehicle(l.car?.color||"#e4ba70",{kind:"car"});this.parked.visible=false;
+   this.carActor=this.vehicle(l.car?.color||"#e4ba70",null);this.carActor.visible=false;if(l.car&&l.car.id!=="bike")this.vehicleSlots.push({g:this.carActor,kind:l.car.id==="sport"?"rosso-classico":"vanta-pulse",color:l.car.color,inside:false});
+   this.parked=this.vehicle(l.car?.color||"#e4ba70",{kind:"car"});this.parked.visible=false;if(l.car&&l.car.id!=="bike")this.vehicleSlots.push({g:this.parked,kind:l.car.id==="sport"?"rosso-classico":"vanta-pulse",color:l.car.color,target:{kind:"car"},inside:false});
    this.people=s.npcs.map((n,i)=>this.person(["#7891c8","#6b9f82","#d88387","#b48ed2","#e1b45c"][i%5],["#ddb18f","#bc8967","#e8c1a0","#91684d"][i%4],{kind:"npc",id:n.id},false));
    this.people.forEach((g,i)=>{const age=s.npcs[i].baseAge||20,h=age<17?1.67:1.76;this.normalizePerson(g,h,l.inside);this.tag(g,s.npcs[i].name,0,(h+.32)/metres(l.inside),0,1.15/metres(l.inside));});
-   this.player.position.set(position.x,0,position.y);this.carActor.position.copy(this.player.position);this.focus=this.player.position.clone();this.thirdPosition=null;this.snapNPC=true;this.last=0;this.lastDraw=0;this.loadRealPeople();this.loadVisualAssets(this.scene,l.inside);
+   this.player.position.set(position.x,0,position.y);this.carActor.position.copy(this.player.position);this.focus=this.player.position.clone();this.thirdPosition=null;this.snapNPC=true;this.last=0;this.lastDraw=0;this.loadRealPeople();this.loadVisualAssets(this.scene,l.inside);this.loadVehicleAssets(this.scene);
  }
  buildReflection(){
    const T=this.T;try{const c=document.createElement("canvas");c.width=256;c.height=128;const ctx=c.getContext("2d"),grad=ctx.createLinearGradient(0,0,0,128);
@@ -968,24 +970,60 @@ class FootballScene3D extends React.Component {
  async visualLoader(){
    const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js"),import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/meshopt_decoder.module.js")]);await MeshoptDecoder.ready;return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  }
+
+ async visualFile(path,load){try{return await load("./assets/visual/"+path);}catch(e){return load("https://raw.githubusercontent.com/afraprg/revline/bb0160de9f7f69a4701146080eb53e7d7553c44c/client/assets/"+path);}}
+ bakedAsset(node){const T=this.T,g=new T.Group();node.updateWorldMatrix(true,true);node.traverse(o=>{if(!o.isMesh)return;const mesh=new T.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld),o.material);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);});return g;}
+ async loadVehicleAssets(scene){
+   const T=this.T;if(!this.vehicleSlots.length)return;
+   try{const loader=await this.visualLoader();let count=0;for(const kind of [...new Set(this.vehicleSlots.map(x=>x.kind))]){
+     try{const file=await this.visualFile("vehicles/"+kind+".glb",url=>loader.loadAsync(url));if(this.dead||this.scene!==scene){this.releaseDetail(file.scene);return;}
+       file.scene.updateMatrixWorld(true);const bodyNode=file.scene.getObjectByName("lod0"),lowNode=file.scene.getObjectByName("lod1");if(!bodyNode)continue;
+       const main=this.bakedAsset(bodyNode),low=lowNode?this.bakedAsset(lowNode):main;
+       const wheel=(key)=>{const group=new T.Group();for(const part of ["tyre","face","hub","barrel","rest","fixed"]){const n=file.scene.getObjectByName("wheel_"+key+"_"+part);if(n)group.add(this.bakedAsset(n));}return group;};
+       const front=wheel("front"),rear=wheel("rear"),meta=kind==="rosso-classico"?{front:[.721,-1.285],rear:[.73,1.285],hub:.328}: {front:[.769,-1.308],rear:[.769,1.308],hub:.327};
+       const make=(base,color,target)=>{const out=base.clone(true);out.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;if(o.material&&!Array.isArray(o.material)&&/paint/i.test(o.material.name)&&!/black|roof|stripe/i.test(o.material.name)){o.material=o.material.clone();if(color)o.material.color.set(color);}if(target){o.userData.target=target;this.hits.push(o);}});return out;};
+       for(const slot of this.vehicleSlots.filter(x=>x.kind===kind)){
+         const root=new T.Group(),high=make(main,slot.color,slot.target),far=make(low,slot.color,slot.target);root.add(high,far);far.visible=false;
+         const wheels=[];for(const [axle,template] of [["front",front],["rear",rear]])for(const side of [-1,1]){const wh=make(template,undefined,slot.target);wh.position.set(side*meta[axle][0],meta.hub,meta[axle][1]);wh.scale.x=side===-1?1:-1;root.add(wh);wheels.push(wh);}
+         root.rotation.y=Math.PI;const old=slot.g.children.slice();slot.g.scale.setScalar(1/metres(slot.inside));slot.g.add(root);for(const node of old)node.visible=false;slot.g.userData.realVehicle={high,far,wheels};count++;
+       }
+     }catch(e){console.warn("Football Life vehicle fallback",kind,e);}
+   }if(!this.dead&&this.scene===scene)this.setState({carAssets:count});}catch(e){console.warn("Football Life vehicles",e);}
+ }
+ addStreetDetail(places){
+   const T=this.T,M=OUT_M,colors=["#b7b9b5","#334859","#a27d67","#69756e","#b1a58d"];
+   // Parking bays along a selection of roads; keep the road centre open.
+   for(let i=0;i<ROAD_X.length;i++){const x=ROAD_X[i]+.115,z=1.3+(i*3.71)%(WORLD_H-3);if(ROAD_Y.some(y=>Math.abs(y-z)<.45)||venueCollision(places,x,z,.13))continue;
+     const g=this.vehicle(colors[i%colors.length],null);g.position.set(x,0,z);g.rotation.y=i%2?Math.PI:0;this.blocks.push({g,x,z});this.vehicleSlots.push({g,kind:i%4===0?"rosso-classico":"vanta-pulse",color:colors[i%colors.length],inside:false});
+     const m=this.metricGroup(this.scene,x,z);for(const k of [-1,1])this.box(m,0,.045,k*2.7,2.1,.02,.10,"#e6e5dc");this.box(m,-1.05,.045,0,.10,.02,5.4,"#e6e5dc");
+   }
+   for(const p of places){const t=p.type||p.id;if(!solidVenue(p)||p.landmark)continue;const a=dimensions(p),g=this.metricGroup(this.scene,p.x,p.y),front=a.cz+a.depth/2;
+     this.box(g,0,.035,front+2.55,1.45,.07,4.7,"#bdb5a7",null,"stone");
+     const residential=["home","villa","apartment"].includes(t);
+     if(residential){for(const k of [-1,1]){for(let j=0;j<4;j++){const bx=k*(a.w*.36+j*.22),bz=front+1.6;this.ellipsoid(g,bx,.37,bz,.33,.41,.30,j%2?"#718b55":"#567747");}this.box(g,k*(a.w*.38),.13,front+1.55,1.75,.26,.88,"#aaa18b",null,"stone");}this.box(g,-a.w*.34,.02,front+3.3,2.7,.04,4.5,"#b8b2a5",null,"stone");}
+     else{for(const k of [-1,1]){this.cyl(g,k*a.w*.40,.30,front+1.7,.32,.6,"#a39986");this.ellipsoid(g,k*a.w*.40,.77,front+1.7,.48,.54,.42,"#648351");}}
+     this.blocks.push({g,x:p.x,z:p.y});
+   }
+ }
+
  async loadVisualAssets(scene,inside){
-   const T=this.T,base="https://raw.githubusercontent.com/afraprg/revline/bb0160de9f7f69a4701146080eb53e7d7553c44c/client/assets/";
+   const T=this.T,base="./assets/visual/";
    if(inside)return;
    const safe=()=>!this.dead&&this.scene===scene;
-   const loadTexture=async(path)=>{const tex=await new T.TextureLoader().loadAsync(base+path);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,this.renderer?.capabilities.getMaxAnisotropy()||1);return tex;};
+   const loadTexture=async(path)=>{const tex=await this.visualFile(path,(url)=>new T.TextureLoader().loadAsync(url));tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,this.renderer?.capabilities.getMaxAnisotropy()||1);return tex;};
    // Photographed CC0 albedo. Keep the existing normal response, use metre-based UVs.
    const surfaceJobs=[["asphalt","surfaces/asphalt_02-albedo.webp",3],["stone","surfaces/concrete_pavement-albedo.webp",1.8],["plaster","surfaces/rough_concrete-albedo.webp",1.2]];
    const surfaces=surfaceJobs.map(async([kind,path,repeatM])=>{try{const tex=await loadTexture(path);if(!safe()){tex.dispose();return;}this.textures.set("photo-"+kind,tex);for(const [key,mat] of this.mats){if(key.endsWith(":"+kind)){mat.map=tex;mat.color.lerp(new T.Color("#ffffff"),.55);mat.needsUpdate=true;}}
       // Outdoor ground boxes are in grid units, architectural boxes in metres.
       scene.traverse(o=>{if(!o.isMesh||o.material?.map!==tex||!o.geometry?.attributes.uv||o.geometry.type!=="BoxGeometry")return;const p=o.geometry.parameters;if(!p)return;const worldScale=o.getWorldScale(new T.Vector3()),geom=o.geometry.clone(),uv=geom.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),rw=(face<2?p.depth*worldScale.z:p.width*worldScale.x)*OUT_M,rh=(face===2||face===3?p.depth*worldScale.z:p.height*worldScale.y)*OUT_M;const src=geom.attributes.position;const j=i%4;uv.setXY(i,(j%2)*rw/repeatM,(j<2?1:0)*rh/repeatM);}uv.needsUpdate=true;o.geometry=geom;});}catch(e){console.warn("Football Life surface",kind,e);}});
-   const meshes=(async()=>{try{const loader=await this.visualLoader();const kit=await loader.loadAsync(base+"kits/urban-facade.glb");if(!safe()){this.releaseDetail(kit.scene);return;}
+   const meshes=(async()=>{try{const loader=await this.visualLoader();const kit=await this.visualFile("kits/urban-facade.glb",url=>loader.loadAsync(url));if(!safe()){this.releaseDetail(kit.scene);return;}
       kit.scene.updateMatrixWorld(true);const parts=new Map();for(const obj of kit.scene.children){parts.set(obj.name,obj);}
       // Each named facade element is replaced only after the actual model has loaded.
-      let installed=0;for(const slot of this.facadeSlots){const source=parts.get(slot.key)||kit.scene.getObjectByName(slot.key);if(!source)continue;const mesh=source.clone(true),bounds=new T.Box3().setFromObject(mesh),size=bounds.getSize(new T.Vector3());if(size.x<.01||size.y<.01)continue;const root=new T.Group();root.position.set(slot.x,slot.y,slot.z);root.rotation.y=slot.angle;const sx=slot.w/size.x,sy=slot.h/size.y,sz=Math.min(sx,sy);mesh.scale.multiply(new T.Vector3(sx,sy,sz));mesh.position.sub(new T.Vector3((bounds.min.x+bounds.max.x)*.5*sx,bounds.min.y*sy,bounds.min.z*sz));root.add(mesh);slot.parent.add(root);
+      let installed=0;for(const slot of this.facadeSlots){const source=parts.get(slot.key)||kit.scene.getObjectByName(slot.key);if(!source)continue;const mesh=this.bakedAsset(source),bounds=new T.Box3().setFromObject(mesh),size=bounds.getSize(new T.Vector3());if(size.x<.01||size.y<.01)continue;const root=new T.Group();root.position.set(slot.x,slot.y,slot.z);root.rotation.y=slot.angle;const sx=slot.w/size.x,sy=slot.h/size.y,sz=Math.min(sx,sy);mesh.scale.set(sx,sy,sz);mesh.position.set(-(bounds.min.x+bounds.max.x)*.5*sx,-bounds.min.y*sy,-bounds.min.z*sz);root.add(mesh);slot.parent.add(root);
         mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.target=slot.target;this.hits.push(o);}});for(const old of slot.old)old.visible=false;installed++;}
       if(installed)this.setState({facadeAssets:installed});
       // Models are retained in the scene only through their cloned meshes.
-      for(const kind of ["hydrant","bin","utility"]){try{const model=await loader.loadAsync(base+"props/"+kind+".glb");if(!safe()){this.releaseDetail(model.scene);return;}for(const p of this.streetProps.filter(v=>v.kind===kind)){const group=new T.Group();group.position.set(p.x,0,p.z);group.rotation.y=p.angle;group.scale.setScalar(1/OUT_M);group.add(model.scene.clone(true));scene.add(group);this.blocks.push({g:group,x:p.x,z:p.z});group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});}}catch(e){console.warn("Football Life prop",kind,e);}}
+      for(const kind of ["hydrant","bin","utility"]){try{const model=await this.visualFile("props/"+kind+".glb",url=>loader.loadAsync(url));if(!safe()){this.releaseDetail(model.scene);return;}for(const p of this.streetProps.filter(v=>v.kind===kind)){const group=new T.Group();group.position.set(p.x,0,p.z);group.rotation.y=p.angle;group.scale.setScalar(1/OUT_M);group.add(model.scene.clone(true));scene.add(group);this.blocks.push({g:group,x:p.x,z:p.z});group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});}}catch(e){console.warn("Football Life prop",kind,e);}}
     }catch(e){console.warn("Football Life: original facade retained",e);}})();
    await Promise.allSettled([...surfaces,meshes]);
  }
@@ -1023,7 +1061,7 @@ class FootballScene3D extends React.Component {
      else if(["park","plaza"].includes(type)&&p.landmark!=="station"){this.box(m,0,.02,0,15,.04,13,type==="plaza"?"#bdb6a4":"#8ca56f",target,type==="plaza"?"stone":"grass");this.box(m,0,.055,0,2,.07,13,"#b9b29f",target,"stone");for(const k of [-1,1]){this.box(m,k*4,.45,3,1.7,.12,.48,"#a98a65",target,"wood");this.box(m,k*4,.78,2.77,1.7,.49,.11,"#a98a65",target,"wood");for(const j of [-.65,.65])this.box(m,k*4+j,.20,3,.08,.42,.42,"#656d61");this.tree(k*.28,-.20,g,.25);}if(type==="plaza"||p.landmark==="garden"){this.cyl(m,0,.30,-3,1.55,.60,"#aaa79b",target);this.cyl(m,0,.63,-3,1.39,.025,"#719faa",target,"glass");}this.tag(g,p.name,0,2.5/M,0,3/M);}
      else{this.metricBuilding(m,p,target);this.tag(g,p.name,0,buildingHeight(p)+.8/M,0,3.6/M);}
    }
-   this.addGreenery(places,vertical,horizontal);for(const p of places){if(p.id==="street"||p.type==="pitch"||p.landmark)continue;const a=dimensions(p);if(!solidVenue(p))continue;this.streetProps.push({x:p.x+(a.w*.5+.7)/OUT_M,z:p.y-.01,kind:(p.x+p.y)%3===0?"hydrant":(p.x+p.y)%3===1?"bin":"utility",angle:(p.x%4)*Math.PI/2});}
+   this.addGreenery(places,vertical,horizontal);this.addStreetDetail(places);for(const p of places){if(p.id==="street"||p.type==="pitch"||p.landmark)continue;const a=dimensions(p);if(!solidVenue(p))continue;this.streetProps.push({x:p.x+(a.w*.5+.7)/OUT_M,z:p.y-.01,kind:(p.x+p.y)%3===0?"hydrant":(p.x+p.y)%3===1?"bin":"utility",angle:(p.x%4)*Math.PI/2});}
    for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z))continue;if((x*7+z*13)%13===0){const g=new T.Group();g.position.set(x+.22,0,z+.18);this.scene.add(g);this.blocks.push({g,x,z});const lamp=new T.Group();lamp.scale.setScalar(5.5/M);g.add(lamp);this.lamp(lamp,0,0,x>=10);}else if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
  }
  addGreenery(places,vertical,horizontal){
@@ -1099,7 +1137,7 @@ class FootballScene3D extends React.Component {
        if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
        g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,dist>.02&&!this.snapNPC,dt,quality,g.position.distanceTo(this.player.position)))this.animatePerson(g,dist>.02&&!this.snapNPC,t+i*95,.74);
      }this.snapNPC=false;
-     const full=u.mapView==="full"&&!l.inside;for(const b of this.blocks){const dist=Math.hypot(b.x-position.x,b.z-position.y);b.g.visible=b.grass?quality!=="low"&&dist<(quality==="high"?12:9):full||dist<(quality==="low"?8:quality==="high"?17:12);if(b.g.visible)for(const child of b.g.children)if(child.userData.worldLabel)child.visible=full||dist<4.2;}const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
+     const full=u.mapView==="full"&&!l.inside;for(const slot of this.vehicleSlots){const v=slot.g.userData.realVehicle;if(!v)continue;const dist=slot.g.position.distanceTo(this.player.position)*metres(l.inside);v.high.visible=quality!=="low"&&dist<30;v.far.visible=!v.high.visible;}for(const b of this.blocks){const dist=Math.hypot(b.x-position.x,b.z-position.y);b.g.visible=b.grass?quality!=="low"&&dist<(quality==="high"?12:9):full||dist<(quality==="low"?8:quality==="high"?17:12);if(b.g.visible)for(const child of b.g.children)if(child.userData.worldLabel)child.visible=full||dist<4.2;}const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
      this.focus.lerp(center,1-Math.exp(-dt*(third?14:8)));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
      const w=Math.max(1,this.host.current.clientWidth),hgt=Math.max(1,this.host.current.clientHeight);
      if(this.width!==w||this.height!==hgt){this.width=w;this.height=hgt;this.renderer.setSize(w,hgt,false);}
@@ -1131,7 +1169,7 @@ class FootballScene3D extends React.Component {
  }
  render(){
    return h("div",{className:"three-wrap"},
-     h("div",{className:"three-host",ref:this.setHost,style:{display:this.state.status==="error"?"none":"block"}}),h("div",{className:"asset-status",title:"Risorse grafiche effettivamente caricate"},(this.state.heroAsset?"Personaggio 3D":"Modello base")+" · "+(this.state.facadeAssets?this.state.facadeAssets+" elementi reali":"Facciate base")),
+     h("div",{className:"three-host",ref:this.setHost,style:{display:this.state.status==="error"?"none":"block"}}),h("div",{className:"asset-status",title:"Risorse grafiche effettivamente caricate"},(this.state.heroAsset?"Personaggio 3D":"Modello base")+" · "+(this.state.facadeAssets?this.state.facadeAssets+" elementi reali":"Facciate base")+(this.state.carAssets?" · "+this.state.carAssets+" auto 3D":"")),
      this.state.status==="loading"&&h("div",{className:"scene-message"},"Caricamento della città 3D…"),
      this.state.status==="error"&&h("div",{className:"fallback-view"},h("p",{className:"scene-message"},"Grafica 3D non disponibile. Visuale 2.5D attiva. "+this.state.detail),this.props.fallback));
  }
@@ -1470,7 +1508,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.15"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.16"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
@@ -1660,4 +1698,4 @@ u.tab === 'Carriera' && react_1.default.createElement("section", { className: "p
 }
 exports.default = App;
 
-}},cache={};function req(id){if(id==='react')return window.React;if(cache[id])return cache[id].exports;if(!modules[id])throw Error(id);const m={exports:{}};cache[id]=m;modules[id](m,m.exports,req);return m.exports;}window.ReactDOM.render(window.React.createElement(req('./App.tsx').default),document.getElementById('root'),function(){document.getElementById('boot-help').style.display='none';});})();</script></body></html>
+}},cache={};function req(id){if(id==='react')return window.React;if(cache[id])return cache[id].exports;if(!modules[id])throw Error(id);const m={exports:{}};cache[id]=m;modules[id](m,m.exports,req);return m.exports;}window.ReactDOM.render(window.React.createElement(req('./App.tsx').default),document.getElementById('root'),function(){document.getElementById('boot-help').style.display='none';});})();</script><a class="asset-credits" href="https://github.com/milosbhaimail-tech/football-life/blob/main/assets/VISUAL-CREDITS.md" target="_blank" rel="noopener">Crediti grafici</a></body></html>
