@@ -1442,7 +1442,7 @@ function routeGrid(s,inside,start,end){
 }
 function roomPosition(s){return {x:s.life.roomX,y:s.life.roomY};}
 function roomStep(s,dx,dy){if(!s.life.inside||Math.abs(dx)+Math.abs(dy)!==1)return s;const p=roomPosition(s),q={x:p.x+dx,y:p.y+dy};if(q.x<0||q.x>6||q.y<0||q.y>5||roomLayout(s).some(o=>o.kind!=='door'&&o.x===q.x&&o.y===q.y)||!homeEdgeClear(s,p,q))return s;const n=engine_ts_1.clone(s);n.life.roomX=q.x;n.life.roomY=q.y;n.life.minute++;if(n.life.minute>=60){n.life.minute=0;engine_ts_1.advance(n,1);}return n;}
-function objectRoute(s,obj){const p=roomPosition(s);if(obj.kind==='door')return {x:obj.x,y:obj.y};const candidates=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>({x:obj.x+dx,y:obj.y+dy})).map(q=>({q,path:routeGrid(s,true,p,q)})).filter(a=>a.path!==null).sort((a,b)=>a.path.length-b.path.length);return candidates[0]?.q||null;}
+function objectRoute(s,obj){const p=roomPosition(s);if(obj.kind==='door')return {x:obj.x,y:obj.y};const candidates=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>({x:obj.x+dx,y:obj.y+dy})).filter(q=>s.location!=='home'||!Array.from({length:10},(_,i)=>i/10).some(t=>homeWallBlocked(s,q.x+(obj.x-q.x)*t,q.y+(obj.y-q.y)*t,.02))).map(q=>({q,path:routeGrid(s,true,p,q)})).filter(a=>a.path!==null).sort((a,b)=>a.path.length-b.path.length);return candidates[0]?.q||null;}
 function relativeDir(u,forward,right){const yaw=u.lookYaw||0;const dx=Math.sin(yaw)*forward+Math.cos(yaw)*right,dy=-Math.cos(yaw)*forward+Math.sin(yaw)*right;return Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];}
 
 
