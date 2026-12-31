@@ -21,6 +21,7 @@ SOFTWARE.
 :root{font-family:Inter,system-ui,-apple-system,sans-serif;color:#e5ebe8;background:#101c25;font-synthesis:none;line-height:1.5;color-scheme:dark;--gold:#e4ba70;--muted:#9aafb3;--line:#314653;--panel:#192c38}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer;color:#e8efeb;background:#223a47;border:1px solid #405a66;border-radius:9px;padding:10px 14px;font-weight:650}button:hover:not(:disabled){background:#355563}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,g:focus-visible{outline:2px solid #e4ba70;outline-offset:3px}input,select{background:#10232d;border:1px solid #405a66;border-radius:8px;padding:10px;color:#e8efeb;width:100%}h1,h2,h3,p{margin:0}h2{font-size:clamp(23px,3vw,34px);line-height:1.13;font-weight:750}h3{font-size:17px;font-weight:700}p{line-height:1.55}.shell{max-width:1250px;margin:auto;padding:20px clamp(14px,3vw,36px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 24px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px}.mark{background:var(--gold);color:#152830;font-size:23px;font-weight:900;padding:8px 11px;border-radius:12px;letter-spacing:-2px}.brand h1{font-size:clamp(14px,2.4vw,23px);font-weight:850;letter-spacing:-.7px}.brand h1 span{color:var(--gold);font-weight:550}.brand p,.eyebrow,small,.status{font-size:10px;letter-spacing:1.5px;font-weight:750;color:var(--muted)}.status{white-space:nowrap;display:flex;align-items:center;gap:6px}.status i{width:7px;height:7px;border-radius:50%;background:#79c49a}.onboard{display:grid;grid-template-columns:1.2fr 1fr;gap:34px;align-items:center;min-height:65vh;padding:48px 0}.hero h2{font-size:clamp(35px,5vw,68px);letter-spacing:-2.2px;margin:12px 0 18px}.hero p:not(.eyebrow){color:var(--muted);max-width:520px;font-size:17px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:13px}.setup label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650}.primary{background:var(--gold);color:#132833;border-color:var(--gold);font-weight:800}.primary:hover:not(:disabled){background:#f5d399}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.summary>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:3px}.summary strong{font-size:17px}.summary span,.muted{color:var(--muted);font-size:12px}nav{display:flex;gap:7px;overflow:auto;margin-bottom:16px}nav button{white-space:nowrap}nav .selected{background:var(--gold);color:#132833;border-color:var(--gold)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}.maincol,aside{display:flex;flex-direction:column;gap:16px;min-width:0}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{border:1px solid #647c78;border-radius:20px;padding:4px 10px;color:#d9e7da;font-size:12px;white-space:nowrap}.city{width:100%;height:auto;max-height:430px;display:block}.map-place{cursor:pointer}.map-place:hover{filter:brightness(1.15)}.actions,.filters{display:flex;flex-wrap:wrap;gap:8px}.filters>*{flex:1;min-width:120px}.meter>div:first-child{display:flex;justify-content:space-between;font-size:12px;gap:8px;margin-bottom:5px}.track{height:6px;background:#10232d;border-radius:8px;overflow:hidden}.track i{display:block;height:100%;border-radius:8px;background:#80ba9a}.event{font-size:12px;color:#c0ced0;border-bottom:1px solid var(--line);padding-bottom:8px}.event:last-child{border:0}.npc{display:flex;gap:13px;padding:12px 0;border-bottom:1px solid var(--line)}.npc>div:last-child{flex:1;display:flex;flex-direction:column;gap:7px}.avatar{background:#385564;color:var(--gold);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;font-weight:800}.metricgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metricgrid div{background:#11252f;border-radius:10px;padding:12px;display:flex;flex-direction:column}.metricgrid b{font-size:25px;color:var(--gold)}.metricgrid span{font-size:11px;color:var(--muted)}.clublist{max-height:460px;overflow:auto}.clublist>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}.clublist span{color:var(--muted);text-align:right;font-size:11px}.file{border:1px dashed #526875;padding:10px;border-radius:8px;display:block;font-size:12px}.file input{font-size:12px;margin-top:6px;padding:5px}.notice{background:#334a49;padding:10px 13px;border-radius:9px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.notice button{padding:1px 9px}.goal{width:100%;max-height:220px;border-radius:10px}.timing{position:relative;height:20px;border-radius:12px;background:linear-gradient(to right,#45616a 0 36%,#dcb36b 36% 64%,#45616a 64%);overflow:hidden}.timing i{position:absolute;width:4px;height:100%;background:#fff;transform:translateX(-50%)}footer{color:#81959b;font-size:11px;border-top:1px solid var(--line);margin-top:24px;padding-top:14px}.match{border-color:var(--gold)}@media(max-width:780px){.layout,.onboard{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}.onboard{padding:26px 0;gap:20px}.status{display:none}.metricgrid{grid-template-columns:repeat(2,1fr)}}
 
 .fragment{display:contents}
+.world-stack{display:flex;flex-direction:column;gap:16px;min-width:0}.world-city{max-height:520px;touch-action:manipulation}.world-tile{cursor:pointer}.world-player{transition:transform .15s linear}.world-control{display:flex;align-items:center;gap:14px}.world-dpad{display:grid;grid-template-columns:repeat(2,48px);gap:5px;flex-shrink:0}.direction{height:48px;padding:0;font-size:23px;touch-action:manipulation}.walk-info{flex:1;display:grid;gap:5px;min-width:0}.walk-info button{justify-self:start}.world-destinations{display:flex;flex-wrap:wrap;gap:6px}.world-destinations button{font-size:12px;padding:8px 10px;min-height:44px}.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mode-tabs .selected{background:var(--gold);color:#132833;border-color:var(--gold)}.choice-list{display:grid;gap:7px}.choice-option{display:flex;text-align:left;align-items:center;gap:12px;min-height:58px;padding:10px 12px}.choice-option span:last-child{display:grid;gap:3px}.choice-option small{font-size:11px;letter-spacing:0;font-weight:500;line-height:1.4}.choice-option.chosen{border-color:var(--gold);background:#334a49;box-shadow:inset 3px 0 var(--gold)}.choice-dot{font-size:19px;color:var(--gold)}.confirm-bar{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}.confirm-world{min-height:48px;width:100%;touch-action:manipulation}.world-warning{font-size:12px;color:#ffd082}.world-map-panel .sectionhead .tag{white-space:normal;text-align:center}@media(max-width:480px){.world-map-panel{padding:10px}.world-map-panel .sectionhead{padding:4px}.world-map-panel .world-control,.world-map-panel .world-destinations,.world-map-panel>p{margin:0 4px}.world-dpad{grid-template-columns:repeat(2,44px)}.direction{height:44px}.choice-option{min-height:64px}.world-city{max-height:none}}
 </style></head><body><div id="boot-help" style="max-width:640px;margin:32px auto;padding:24px;background:#fff;color:#15232c;border-radius:12px;font-family:Arial,sans-serif;line-height:1.55"><h1 style="font-size:25px;margin-bottom:12px">Football Life — Le origini</h1><p id="boot-message">Il gioco si sta avviando. Se questa schermata resta visibile, il visualizzatore non sta eseguendo JavaScript.</p><p style="margin-top:12px">Apri il file <strong>Football-Life-avvio.html</strong> in un vero browser (Chrome, Edge o Firefox su PC), non nell'anteprima di ChatGPT, File o di un archivio ZIP.</p><noscript><p style="margin-top:12px;font-weight:bold">JavaScript è disattivato: il gioco non può avviarsi in questa anteprima.</p></noscript><p id="boot-error" style="margin-top:12px;overflow-wrap:anywhere"></p></div><div id="root"></div><script>(function(){window.addEventListener('error',function(e){var box=document.getElementById('boot-help');if(box){box.style.display='block';document.getElementById('boot-message').textContent='Il gioco ha incontrato un errore durante l’avvio.';document.getElementById('boot-error').textContent=e.message||'Errore JavaScript';}});setTimeout(function(){var box=document.getElementById('boot-help');if(box&&box.style.display!=='none'){document.getElementById('boot-message').textContent='Il gioco non si è avviato. Usa un browser che consenta JavaScript nei file HTML.';}},3000);})();</script><script>/*
  React v16.0.0
  react.production.min.js
@@ -312,7 +313,7 @@ exports.isClub = isClub;
 exports.mergeClubs = mergeClubs;
 exports.validateSave = validateSave;
 const clubs_ts_1 = require("./clubs.ts");
-exports.places = [{ id: 'home', name: 'Casa', x: 1, y: 1, icon: '⌂', color: '#c48b63' }, { id: 'school', name: 'Scuola', x: 5, y: 1, icon: '▤', color: '#d3ac75' }, { id: 'shop', name: 'Market', x: 8, y: 2, icon: '▣', color: '#dca15d' }, { id: 'park', name: 'Parco', x: 2, y: 5, icon: '♣', color: '#55966b' }, { id: 'pitch', name: 'Centro sportivo', x: 7, y: 6, icon: '⚽', color: '#41866b' }];
+exports.places = [{ id: 'street', name: 'Strada', x: -1, y: -1, color: '#59666a' }, { id: 'home', name: 'Casa', x: 1, y: 1, icon: '⌂', color: '#c48b63' }, { id: 'school', name: 'Scuola', x: 5, y: 1, icon: '▤', color: '#d3ac75' }, { id: 'shop', name: 'Market', x: 8, y: 2, icon: '▣', color: '#dca15d' }, { id: 'park', name: 'Parco', x: 2, y: 5, icon: '♣', color: '#55966b' }, { id: 'pitch', name: 'Centro sportivo', x: 7, y: 6, icon: '⚽', color: '#41866b' }];
 const clamp = (n) => Math.max(0, Math.min(100, n));
 exports.clamp = clamp;
 const age = (s) => 14 + Math.floor((s.day - 1) / 365);
@@ -354,22 +355,20 @@ function advance(s, hours) { for (let i = 0; i < hours; i++) {
     s.hunger = (0, exports.clamp)(s.hunger - 3);
     s.energy = (0, exports.clamp)(s.energy - 2);
     if (s.hour === 24) {
+        if(s.day%7===0&&s.lastMatch!==s.day){s.coach=(0,exports.clamp)(s.coach-4);log(s,'Partita U15 saltata: fiducia del mister −4.');}
         s.hour = 0;
         s.day++;
         if (s.day % 7 === 1) {
             s.cash += 15;
             log(s, 'Paghetta settimanale: +15 €');
         }
-        if (s.day % 7 === 0 && s.lastMatch < s.day - 6) {
-            s.coach = (0, exports.clamp)(s.coach - 4);
-            log(s, 'Il mister si aspetta continuità.');
-        }
+
     }
     npcTick(s);
 } return s; }
 function move(prev, p) { if (prev.location === p)
     return prev; const s = clone(prev); s.location = p; advance(s, 1); log(s, `Arrivi a ${exports.places.find(x => x.id === p).name}.`); return s; }
-exports.actions = { home: ['sleep', 'eat', 'talk'], school: ['study', 'talk'], shop: ['buy', 'talk'], park: ['relax', 'talk'], pitch: ['train', 'talk'] };
+exports.actions = { street: [], home: ['sleep', 'eat', 'talk'], school: ['study', 'talk'], shop: ['buy', 'talk'], park: ['relax', 'talk'], pitch: ['train', 'talk'] };
 function act(prev, a) { const s = clone(prev); if (a !== 'wait' && !exports.actions[s.location].includes(a))
     return s; switch (a) {
     case 'sleep':
@@ -467,33 +466,29 @@ catch {
 function download(s) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' })); a.download = 'football-life-save.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 const iso = (x, y) => [300 + (x - y) * 26, 70 + (x + y) * 14];
 function diamond(x, y) { const [a, b] = iso(x, y); return `${a},${b - 14} ${a + 26},${b} ${a},${b + 14} ${a - 26},${b}`; }
-function City({ s, onMove }) { return react_1.default.createElement("svg", { className: "city", viewBox: "0 0 600 370", role: "img", "aria-label": "Mappa isometrica interattiva del quartiere" },
-    react_1.default.createElement("defs", null,
-        react_1.default.createElement("linearGradient", { id: "grass", x1: "0", x2: "1", y1: "0", y2: "1" },
-            react_1.default.createElement("stop", { stopColor: "#446950" }),
-            react_1.default.createElement("stop", { offset: "1", stopColor: "#254b40" }))),
-    react_1.default.createElement("rect", { width: "600", height: "370", rx: "18", fill: "#132e38" }),
-    Array.from({ length: 121 }, (_, i) => { let x = i % 11, y = Math.floor(i / 11); let road = x === 4 || y === 3 || y === 8; return react_1.default.createElement("polygon", { key: i, points: diamond(x, y), fill: road ? '#59666a' : (x + y) % 2 ? '#456c52' : '#3e634d', stroke: "#253e39", strokeWidth: ".6" }); }),
-    engine_ts_1.places.map(p => { const [x, y] = iso(p.x, p.y); const active = s.location === p.id; return react_1.default.createElement("g", { key: p.id, onClick: () => onMove(p.id), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onMove(p.id);
-        } }, tabIndex: 0, role: "button", "aria-label": p.name, className: "map-place" },
-        react_1.default.createElement("ellipse", { cx: x, cy: y + 8, rx: "27", ry: "13", fill: "#142a26", opacity: ".55" }),
-        p.id === 'pitch' ? react_1.default.createElement("g", null,
-            react_1.default.createElement("polygon", { points: `${x},${y - 22} ${x + 47},${y + 4} ${x},${y + 30} ${x - 47},${y + 4}`, fill: "#49965b", stroke: "#b9dca7", strokeWidth: "2" }),
-            react_1.default.createElement("path", { d: `M${x - 24} ${y - 9}L${x + 24} ${y + 17}`, stroke: "#d5e9d4" }),
-            react_1.default.createElement("ellipse", { cx: x, cy: y + 4, rx: "9", ry: "5", fill: "none", stroke: "#d5e9d4" })) : p.id === 'park' ? react_1.default.createElement("g", null, [-14, 0, 14].map((dx, i) => react_1.default.createElement("g", { key: i },
-            react_1.default.createElement("rect", { x: x + dx - 2, y: y - 10 + i % 2 * 4, width: "4", height: "20", fill: "#805c43" }),
-            react_1.default.createElement("ellipse", { cx: x + dx, cy: y - 16 + i % 2 * 4, rx: "13", ry: "16", fill: i % 2 ? '#71a55c' : '#538d5b' })))) : react_1.default.createElement("g", null,
-            react_1.default.createElement("polygon", { points: `${x - 25},${y - 26} ${x},${y - 12} ${x},${y + 14} ${x - 25},${y}`, fill: p.color }),
-            react_1.default.createElement("polygon", { points: `${x},${y - 12} ${x + 25},${y - 26} ${x + 25},${y} ${x},${y + 14}`, fill: "#8c7163" }),
-            react_1.default.createElement("polygon", { points: `${x},${y - 40} ${x + 25},${y - 26} ${x},${y - 12} ${x - 25},${y - 26}`, fill: "#efce99" }),
-            react_1.default.createElement("path", { d: `M${x - 18} ${y - 18}l9 5v8l-9-5z M${x + 8} ${y - 11}l9-5v8l-9 5z`, fill: "#527487" })),
-        react_1.default.createElement("rect", { x: x - 49, y: y + 20, width: "98", height: "20", rx: "9", fill: active ? '#e1b45e' : '#142d37', stroke: active ? '#fff0c1' : '#44616a' }),
-        react_1.default.createElement("text", { x: x, y: y + 34, textAnchor: "middle", fill: active ? '#10242e' : '#e7eee9', fontSize: "10", fontWeight: "700" }, p.name),
-        active && react_1.default.createElement("g", null,
-            react_1.default.createElement("circle", { cx: x + 31, cy: y - 15, r: "11", fill: "#f4cf77", stroke: "#152b33", strokeWidth: "2" }),
-            react_1.default.createElement("text", { x: x + 31, y: y - 11, textAnchor: "middle", fontSize: "10", fill: "#152b33", fontWeight: "bold" }, "TU"))); })); }
+function worldPosition(s){if(Number.isInteger(s.worldX)&&Number.isInteger(s.worldY)&&s.worldX>=0&&s.worldX<=10&&s.worldY>=0&&s.worldY<=10){const p=engine_ts_1.places.find(p=>p.x===s.worldX&&p.y===s.worldY);if((p?p.id:'street')===s.location)return {x:s.worldX,y:s.worldY};}const p=engine_ts_1.places.find(p=>p.id===s.location&&p.id!=='street')||engine_ts_1.places.find(p=>p.id==='home');return {x:p.x,y:p.y};}
+function walkStep(s,dx,dy){if(!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return s;const p=worldPosition(s),x=p.x+dx,y=p.y+dy;if(x<0||x>10||y<0||y>10)return s;const n=engine_ts_1.clone(s),place=engine_ts_1.places.find(p=>p.x===x&&p.y===y);n.worldX=x;n.worldY=y;n.location=place?place.id:'street';n.walkTicks=((Number.isInteger(n.walkTicks)&&n.walkTicks>=0&&n.walkTicks<4?n.walkTicks:0)+1)%4;if(!n.walkTicks)engine_ts_1.advance(n,1);if(place&&s.location!==place.id)engine_ts_1.log(n,'Arrivi a '+place.name+'.');return n;}
+function clockLabel(s){return String(s.hour).padStart(2,'0')+':'+String((Number.isInteger(s.walkTicks)&&s.walkTicks>=0&&s.walkTicks<4?s.walkTicks:0)*15).padStart(2,'0');}
+function worldOptions(s,mode){if(mode==='time'){let a=[{id:'time:1',label:'Aspetta 1 ora',detail:'Il mondo continua a vivere.',hours:1},{id:'time:3',label:'Avanza 3 ore',detail:'Routine e bisogni aggiornati.',hours:3},{id:'time:6',label:'Avanza 6 ore',detail:'Energia e sazietà diminuiscono.',hours:6},{id:'time:24',label:'Avanza 1 giorno',detail:'24 ore di attesa senza pasti o riposo automatici.',hours:24}];if(s.location==='home')a.push({id:'routine',label:'Domani alle 07:00',detail:'A casa: riposo e pasti in famiglia simulati.',hours:31-s.hour});return a;}
+const desc={sleep:['Dormi','8 ore · recupero energia',8],eat:['Mangia a casa','1 ora · recupero sazietà',1],study:['Studia','2 ore · scuola +6',2],train:['Allenati','2 ore · tecnica +3, forma +2, fiducia +4',2],relax:['Rilassati','1 ora · umore +12, recupero energia',1],buy:['Compra e mangia','1 ora · 5 €',1]};
+let out=(engine_ts_1.actions[s.location]||[]).filter(a=>desc[a]).map(a=>({id:a,label:desc[a][0],detail:desc[a][1],hours:desc[a][2],disabled:a==='train'&&(s.energy<20||s.hunger<15)?'Energia o sazietà insufficiente':a==='buy'&&s.cash<5?'Denaro insufficiente':''}));
+for(const n of s.npcs.filter(n=>n.location===s.location))out.push({id:'talk:'+n.id,label:'Parla con '+n.name,detail:n.role+' · 1 ora · relazione +5',hours:1});
+if(s.location==='pitch')out.push({id:'match',label:'Gioca la partita U15',detail:'3 occasioni decisive · 2 ore',hours:2,disabled:engine_ts_1.canMatch(s)?'':'Non disponibile: giorno di gara, energia e sazietà richiesti'});
+out.push({id:'wait',label:'Aspetta qui',detail:'1 ora · nessuna attività',hours:1});return out;}
+function performWorld(s,id){const o=worldOptions(s,id.startsWith('time:')||id==='routine'?'time':'activity').find(a=>a.id===id);if(!o||o.disabled||id==='match')return s;if(id.startsWith('time:')||id==='routine'){const n=engine_ts_1.clone(s);for(let i=0;i<o.hours;i++){engine_ts_1.advance(n,1);if(id==='routine'){if(n.hour>=22||n.hour<7)n.energy=engine_ts_1.clamp(n.energy+14);if([7,13,19].includes(n.hour))n.hunger=engine_ts_1.clamp(n.hunger+40);}}if(id==='routine')n.walkTicks=0;engine_ts_1.log(n,id==='routine'?'Routine domestica fino al mattino.':'Hai lasciato passare '+o.hours+' ore.');return n;}if(id.startsWith('talk:')){const n=engine_ts_1.clone(s),npc=n.npcs.find(x=>x.id===id.slice(5)&&x.location===n.location);if(!npc)return s;npc.trust=engine_ts_1.clamp(npc.trust+5);npc.memories=['G'+n.day+': ha parlato con '+n.name+'.',...npc.memories].slice(0,30);engine_ts_1.advance(n,1);n.mood=engine_ts_1.clamp(n.mood+4);engine_ts_1.log(n,'Hai parlato con '+npc.name+'.');return n;}return engine_ts_1.act(s,id);}
+function WorldPanel({app,s,u}){
+const h=react_1.default.createElement,p=worldPosition(s),places=engine_ts_1.places.filter(p=>p.id!=='street'),current=engine_ts_1.places.find(p=>p.id===s.location),mode=u.mode==='time'?'time':'activity',opts=worldOptions(s,mode),choice=opts.find(o=>o.id===u.choice),frozen=u.match||u.walking;
+const tiles=[];for(let i=0;i<121;i++){let x=i%11,y=Math.floor(i/11),road=x===4||x===9||y===3||y===8,selected=p.x===x&&p.y===y;tiles.push(h('polygon',{key:i,points:diamond(x,y),fill:selected?'#9b955e':road?'#59666a':(x+y)%2?'#456c52':'#3e634d',stroke:selected?'#f8de8b':'#253e39',strokeWidth:selected?2:.6,onClick:()=>!frozen&&app.walkTo(x,y),className:'world-tile'}));}
+const scenery=places.slice().sort((a,b)=>a.x+a.y-b.x-b.y).map(q=>{const [x,y]=iso(q.x,q.y),here=q.id===s.location;const shape=q.id==='pitch'?h('g',null,h('polygon',{points:`${x},${y-22} ${x+47},${y+4} ${x},${y+30} ${x-47},${y+4}`,fill:'#49965b',stroke:'#b9dca7',strokeWidth:2}),h('path',{d:`M${x-24} ${y-9}L${x+24} ${y+17}`,stroke:'#d5e9d4'}),h('ellipse',{cx:x,cy:y+4,rx:9,ry:5,fill:'none',stroke:'#d5e9d4'})):q.id==='park'?h('g',null,[-14,0,14].map((dx,i)=>h('g',{key:i},h('rect',{x:x+dx-2,y:y-10,width:4,height:20,fill:'#805c43'}),h('ellipse',{cx:x+dx,cy:y-16,rx:13,ry:16,fill:i%2?'#71a55c':'#538d5b'})))):h('g',null,h('polygon',{points:`${x-25},${y-26} ${x},${y-12} ${x},${y+14} ${x-25},${y}`,fill:q.color}),h('polygon',{points:`${x},${y-12} ${x+25},${y-26} ${x+25},${y} ${x},${y+14}`,fill:'#8c7163'}),h('polygon',{points:`${x},${y-40} ${x+25},${y-26} ${x},${y-12} ${x-25},${y-26}`,fill:'#efce99'}),h('path',{d:`M${x-18} ${y-18}l9 5v8l-9-5z M${x+8} ${y-11}l9-5v8l-9 5z`,fill:'#527487'}));
+return h('g',{key:q.id,onClick:()=>!frozen&&app.walkTo(q.x,q.y),role:'button',tabIndex:0,'aria-label':'Cammina verso '+q.name,onKeyDown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!frozen)app.walkTo(q.x,q.y);}},className:'map-place'},shape,h('rect',{x:x-49,y:y+20,width:98,height:20,rx:9,fill:here?'#e1b45e':'#142d37',stroke:'#44616a'}),h('text',{x,y:y+34,textAnchor:'middle',fill:here?'#10242e':'#e7eee9',fontSize:11,fontWeight:700},q.name));});
+const npcs=s.npcs.map((n,i)=>{const q=places.find(q=>q.id===n.location);if(!q)return null;const [x,y]=iso(q.x,q.y),dx=(i-1)*13-8;return h('g',{key:n.id,pointerEvents:'none'},h('ellipse',{cx:x+dx,cy:y+10,rx:5,ry:3,fill:'#142a26'}),h('rect',{x:x+dx-3,y:y-1,width:6,height:10,rx:2,fill:['#87c6ff','#f2a4ac','#bca4ff'][i%3]}),h('circle',{cx:x+dx,cy:y-4,r:4,fill:'#f0c49f'}));});
+const [px,py]=iso(p.x,p.y);
+const actor=h('g',{className:'world-player',style:{transform:`translate(${px}px,${py}px)`},pointerEvents:'none'},h('ellipse',{cx:0,cy:9,rx:11,ry:6,fill:'#152b33',opacity:.7}),h('path',{d:'M-4 3v7M4 3v7',stroke:'#122632',strokeWidth:4,strokeLinecap:'round'}),h('rect',{x:-8,y:-10,width:16,height:15,rx:5,fill:'#f4cf77',stroke:'#152b33',strokeWidth:1.5}),h('circle',{cx:0,cy:-15,r:6,fill:'#f1c59e',stroke:'#152b33'}),h('rect',{x:-19,y:-36,width:38,height:14,rx:7,fill:'#f4cf77'}),h('text',{x:0,y:-26,textAnchor:'middle',fontSize:9,fontWeight:900,fill:'#132833'},'TU'));
+const dir=(dx,dy,t,label)=>h('button',{className:'direction',disabled:!!u.match,onClick:()=>app.stepWorld(dx,dy),'aria-label':label},t);
+const hours=choice?s.hour+choice.hours:0,preview=choice?'Fine prevista: giorno '+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String((s.walkTicks||0)*15).padStart(2,'0')):'Seleziona un’opzione. Nessuna azione parte prima della conferma.';
+const skipped=choice&&choice.id!=='match'&&Array.from({length:Math.floor(hours/24)},(_,i)=>s.day+i).some(d=>d%7===0&&d!==s.lastMatch);
+return h('div',{className:'world-stack'},h('section',{className:'panel world-map-panel'},h('div',{className:'sectionhead'},h('div',null,h('p',{className:'eyebrow'},'01 / MONDO APERTO'),h('h2',null,'La tua città')),h('span',{className:'tag'},current?current.name:'Strada')),h('svg',{className:'city world-city',viewBox:'0 0 600 390',role:'group','aria-label':'Quartiere isometrico interattivo'},h('rect',{width:600,height:390,rx:16,fill:'#132e38'}),...tiles,...scenery,...npcs,actor),h('div',{className:'world-control'},h('div',{className:'world-dpad'},dir(-1,0,'↖','Nord-ovest'),dir(0,-1,'↗','Nord-est'),dir(0,1,'↙','Sud-ovest'),dir(1,0,'↘','Sud-est')),h('div',{className:'walk-info'},h('b',null,u.walking?'In cammino…':'Esplorazione libera'),h('p',{className:'muted'},'Tocca la mappa o usa le frecce. Ogni 4 passi passa 1 ora.'),u.walking?h('button',{onClick:()=>app.stopWalk()},'Ferma cammino'):h('span',{className:'muted'},'Posizione '+(p.x+1)+' · '+(p.y+1)))),h('div',{className:'world-destinations'},places.map(q=>h('button',{key:q.id,disabled:frozen||q.id===s.location,onClick:()=>app.walkTo(q.x,q.y)},q.name))),h('p',{className:'muted'},'Gli indicatori colorati mostrano le persone presenti.')),
+h('section',{className:'panel world-choices'},h('div',{className:'sectionhead'},h('h3',null,'Cosa vuoi fare?'),h('span',{className:'tag'},clockLabel(s))),h('div',{className:'mode-tabs'},h('button',{className:mode==='activity'?'selected':'',disabled:frozen,onClick:()=>app.ui({mode:'activity',choice:''})},'Attività qui'),h('button',{className:mode==='time'?'selected':'',disabled:frozen,onClick:()=>app.ui({mode:'time',choice:''})},'Avanza tempo')),h('p',{className:'muted'},mode==='time'?'Il calendario e le routine degli NPC avanzano insieme.':'Scegli un’attività a '+(current?current.name:'Strada')+'.'),h('div',{className:'choice-list',role:'group','aria-label':'Scelte disponibili'},opts.map(o=>h('button',{key:o.id,className:'choice-option'+(u.choice===o.id?' chosen':''),'aria-pressed':u.choice===o.id,disabled:frozen||!!o.disabled,onClick:()=>app.ui({choice:o.id})},h('span',{className:'choice-dot','aria-hidden':true},u.choice===o.id?'●':'○'),h('span',null,h('b',null,o.label),h('small',null,o.disabled||o.detail))))),h('div',{className:'confirm-bar'},h('p',{'aria-live':'polite',className:'muted'},preview),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai una partita e perderai fiducia del mister.'),h('button',{className:'primary confirm-world',disabled:frozen||!choice||!!choice.disabled,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'))));}
 function Meter({ label, value }) { return react_1.default.createElement("div", { className: "meter" },
     react_1.default.createElement("div", null,
         react_1.default.createElement("span", null, label),
@@ -503,8 +498,13 @@ function Meter({ label, value }) { return react_1.default.createElement("div", {
 class App extends react_1.default.Component {
     constructor() {
         super(...arguments);
-        this.state = { game: restore(), ui: { tab: 'Mondo', name: 'Andrea', country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, search: '', shots: [], phase: 0, match: false, notice: '' } };
+        this.state = { game: restore(), ui: { tab: 'Mondo', name: 'Andrea', country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, search: '', shots: [], phase: 0, match: false, notice: '', walking:false, choice:'', mode:'activity' } };
         this.ui = (p) => this.setState(({ ui }) => ({ ui: { ...ui, ...p } }));
+        this.stopWalk=()=>{window.clearInterval(this.walkTimer);this.walkTimer=null;if(this.state.ui.walking)this.ui({walking:false});};
+        this.stepWorld=(dx,dy)=>{if(this.state.ui.match||!this.state.game)return;this.stopWalk();const n=walkStep(this.state.game,dx,dy);if(n!==this.state.game){this.commit(n);this.ui({choice:'',notice:''});}};
+        this.walkTo=(x,y)=>{if(!this.state.game||this.state.ui.match||!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>10||y<0||y>10)return;this.stopWalk();this.ui({walking:true,choice:'',notice:''});this.walkTimer=window.setInterval(()=>{const s=this.state.game;if(!s||this.state.ui.match||this.state.ui.tab!=='Mondo'){this.stopWalk();return;}const p=worldPosition(s);if(p.x===x&&p.y===y){this.stopWalk();return;}const n=walkStep(s,p.x!==x?Math.sign(x-p.x):0,p.x===x?Math.sign(y-p.y):0);if(n===s){this.stopWalk();return;}this.commit(n);const q=worldPosition(n);if(q.x===x&&q.y===y)this.stopWalk();},180);};
+        this.confirmWorld=()=>{const {game:s,ui:u}=this.state;if(!s||u.match||u.walking||!u.choice)return;const o=worldOptions(s,u.mode==='time'?'time':'activity').find(o=>o.id===u.choice);if(!o||o.disabled)return;this.ui({choice:''});if(o.id==='match'){this.startMatch();return;}const n=performWorld(s,o.id);if(n!==s)this.commit(n);};
+        this.keyWorld=e=>{if(!this.state.game||this.state.ui.tab!=='Mondo'||this.state.ui.match||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.target.isContentEditable)return;const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();this.stepWorld(...d);}};
         this.commit = (game) => { try {
             localStorage.setItem(KEY, JSON.stringify(game));
             this.setState({ game });
@@ -531,7 +531,7 @@ class App extends react_1.default.Component {
                 if (!(0, engine_ts_1.validateSave)(data))
                     throw Error('Salvataggio incompatibile');
                 window.clearInterval(this.timer);
-                this.ui({ match: false, shots: [], notice: 'Salvataggio ripristinato.' });
+                this.stopWalk();this.ui({ match:false,shots:[],choice:'',mode:'activity',notice:'Salvataggio ripristinato.' });
                 this.commit(data);
             }
             else if (this.state.game) {
@@ -543,7 +543,8 @@ class App extends react_1.default.Component {
             this.ui({ notice: err instanceof Error ? err.message : 'File non valido' });
         } };
     }
-    componentWillUnmount() { window.clearInterval(this.timer); }
+    componentDidMount(){window.addEventListener('keydown',this.keyWorld);}
+    componentWillUnmount(){window.clearInterval(this.timer);window.clearInterval(this.walkTimer);window.removeEventListener('keydown',this.keyWorld);}
     render() { var _a; const { game: s, ui: u } = this.state; const catalog = (s === null || s === void 0 ? void 0 : s.catalog) || clubs_ts_1.seedClubs; const countries = [...new Set(catalog.map(c => c.country))].sort(); let filtered = catalog.filter(c => (u.country === 'Tutti' || c.country === u.country) && (`${c.name} ${c.league}`.toLowerCase().includes(u.search.toLowerCase()))); return react_1.default.createElement("div", { className: "shell" },
         react_1.default.createElement("header", null,
             react_1.default.createElement("div", { className: "brand" },
@@ -552,7 +553,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.1"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.2"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
@@ -603,8 +604,7 @@ class App extends react_1.default.Component {
                         "Giorno ",
                         s.day,
                         " \u00B7 ",
-                        String(s.hour).padStart(2, '0'),
-                        ":00"),
+                        clockLabel(s)),
                     react_1.default.createElement("span", null, s.day % 7 === 0 ? 'Giornata di partita' : `Prossima partita tra ${7 - s.day % 7} g`)),
                 react_1.default.createElement("div", null,
                     react_1.default.createElement("small", null, "PORTAFOGLIO"),
@@ -620,30 +620,14 @@ class App extends react_1.default.Component {
                         s.matches,
                         " gare"),
                     react_1.default.createElement("span", null, "Settore giovanile"))),
-            react_1.default.createElement("nav", null, ['Mondo', 'Carriera', 'Persone', 'Club', 'Memoria'].map(t => react_1.default.createElement("button", { key: t, className: u.tab === t ? 'selected' : '', disabled: u.match, onClick: () => this.ui({ tab: t, search: '', notice: '' }) }, t))),
+            react_1.default.createElement("nav", null, ['Mondo', 'Carriera', 'Persone', 'Club', 'Memoria'].map(t => react_1.default.createElement("button", { key: t, className: u.tab === t ? 'selected' : '', disabled: u.match, onClick: () => {this.stopWalk();this.ui({tab:t,search:'',notice:'',choice:''});} }, t))),
             u.notice && react_1.default.createElement("div", { className: "notice", role: "status" },
                 u.notice,
                 react_1.default.createElement("button", { onClick: () => this.ui({ notice: '' }) }, "\u00D7")),
             react_1.default.createElement("main", { className: "layout" },
                 react_1.default.createElement("section", { className: "maincol" },
-                    u.tab === 'Mondo' && react_1.default.createElement("div", { className: "fragment" },
-                        react_1.default.createElement("section", { className: "panel" },
-                            react_1.default.createElement("div", { className: "sectionhead" },
-                                react_1.default.createElement("div", null,
-                                    react_1.default.createElement("p", { className: "eyebrow" }, "01 / QUARTIERE"),
-                                    react_1.default.createElement("h2", null, "La tua citt\u00E0")),
-                                react_1.default.createElement("span", { className: "tag" }, (_a = engine_ts_1.places.find(p => p.id === s.location)) === null || _a === void 0 ? void 0 : _a.name)),
-                            react_1.default.createElement(City, { s: s, onMove: p => { if (!u.match)
-                                    this.commit((0, engine_ts_1.move)(s, p)); } }),
-                            react_1.default.createElement("p", { className: "muted" }, "Seleziona un edificio sulla mappa o una destinazione. Ogni spostamento dura un'ora."),
-                            react_1.default.createElement("div", { className: "actions" }, engine_ts_1.places.map(p => react_1.default.createElement("button", { key: p.id, disabled: u.match || p.id === s.location, onClick: () => this.commit((0, engine_ts_1.move)(s, p.id)) }, p.name)))),
-                        react_1.default.createElement("section", { className: "panel" },
-                            react_1.default.createElement("h3", null, "Cosa vuoi fare?"),
-                            react_1.default.createElement("div", { className: "actions" },
-                                [...engine_ts_1.actions[s.location], 'wait'].map(a => react_1.default.createElement("button", { key: a, disabled: u.match, onClick: () => this.commit((0, engine_ts_1.act)(s, a)) }, labels[a])),
-                                s.location === 'pitch' && react_1.default.createElement("button", { className: "primary", disabled: !(0, engine_ts_1.canMatch)(s) || u.match, onClick: this.startMatch }, "Gioca partita U15")),
-                            s.location === 'pitch' && !(0, engine_ts_1.canMatch)(s) && react_1.default.createElement("p", { className: "muted" }, "Partita ogni 7 giorni; serve energia e saziet\u00E0 sufficienti."))),
-                    u.tab === 'Carriera' && react_1.default.createElement("section", { className: "panel" },
+                    u.tab === 'Mondo' && react_1.default.createElement(WorldPanel,{app:this,s:s,u:u}),
+u.tab === 'Carriera' && react_1.default.createElement("section", { className: "panel" },
                         react_1.default.createElement("p", { className: "eyebrow" }, "02 / CALCIO"),
                         react_1.default.createElement("h2", null, s.club.name),
                         react_1.default.createElement("p", null,
@@ -665,7 +649,7 @@ class App extends react_1.default.Component {
                                 react_1.default.createElement("b", null, s.coach),
                                 react_1.default.createElement("span", null, "Fiducia mister"))),
                         react_1.default.createElement("p", null, "Le occasioni decisive si giocano al centro sportivo il giorno della partita. L'allenamento migliora la tecnica e la fiducia."),
-                        react_1.default.createElement("button", { className: "primary", onClick: () => { this.commit((0, engine_ts_1.move)(s, 'pitch')); this.ui({ tab: 'Mondo' }); } }, "Vai al centro sportivo")),
+                        react_1.default.createElement("button", { className: "primary", onClick: () => { this.ui({tab:'Mondo',choice:''});const p=engine_ts_1.places.find(p=>p.id==='pitch');this.walkTo(p.x,p.y); } }, "Vai al centro sportivo")),
                     u.tab === 'Persone' && react_1.default.createElement("section", { className: "panel" },
                         react_1.default.createElement("p", { className: "eyebrow" }, "03 / RELAZIONI"),
                         react_1.default.createElement("h2", null, "Le persone del tuo mondo"),
@@ -724,7 +708,7 @@ class App extends react_1.default.Component {
                                     }
                                     catch { }
                                     this.setState({ game: null });
-                                    this.ui({ country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, notice: '' });
+                                    this.stopWalk();this.ui({country:'Italia',clubId:clubs_ts_1.seedClubs.find(c=>c.name==='Novara').id,notice:'',choice:'',mode:'activity'});
                                 } } }, "Nuova carriera")),
                         react_1.default.createElement("p", { className: "muted" }, "Non \u00E8 ancora presente un server condiviso: il tempo di gioco avanza durante le azioni, non mentre il browser \u00E8 chiuso."),
                         react_1.default.createElement("h3", null, "Diario"),
