@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><!--
+<!doctype html><html lang="it"><head><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script><!--
 React and React DOM (offline demo): Copyright (c) 2013-present, Facebook, Inc.
 MIT License
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -746,6 +746,104 @@ class FootballScene3D extends React.Component {
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
    g.userData.model=model;g.userData.limbs=limbs;g.userData.hero=hero;return g;
  }
+
+ // Optional, locally hosted CC0 skinned models. A failed asset never interrupts the game.
+ async detailLibrary(){
+   if(!this.detailLibraryPromise){
+     const root=new URL("./assets/characters/",window.location.href);
+     this.detailLibraryPromise=(async()=>{
+       const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([
+         import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js"),
+         import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/meshopt_decoder.module.js")
+       ]);
+       await MeshoptDecoder.ready;
+       const get=async name=>{const r=await fetch(new URL(name+".json",root));if(!r.ok)throw Error("Asset "+name+" "+r.status);return r.json();};
+       const [coach,mum,animations]=await Promise.all([get("coach"),get("mum"),get("animations")]);
+       const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+       return {loader,coach,mum,animations};
+     })().catch(e=>{this.detailLibraryPromise=null;throw e;});
+   }
+   return this.detailLibraryPromise;
+ }
+ decodeAsset(s){const str=atob(s),a=new Uint8Array(str.length);for(let i=0;i<str.length;i++)a[i]=str.charCodeAt(i);return a.buffer;}
+ parseDetail(loader,payload){return new Promise((ok,no)=>loader.parse(this.decodeAsset(payload.model),"",ok,no));}
+ async detailTexture(value,color){
+   const T=this.T,tx=await new T.TextureLoader().loadAsync("data:image/webp;base64,"+value);
+   tx.flipY=false;tx.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;tx.anisotropy=Math.min(4,this.renderer?.capabilities.getMaxAnisotropy()||1);return tx;
+ }
+ releaseDetail(root){
+   if(!root)return;const gs=new Set(),ms=new Set(),ts=new Set();
+   root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const k of ["map","normalMap","roughnessMap"])if(m[k])ts.add(m[k]);}});
+   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());
+ }
+ createRigDriver(model,source,clips){
+   const T=this.T,origin=new Map();source.traverse(o=>origin.set(o.name.toLowerCase(),o));
+   source.updateMatrixWorld(true);model.updateMatrixWorld(true);
+   const targetBones=[];model.traverse(o=>{if(o.isBone)targetBones.push(o);});
+   if(targetBones.length<20)throw Error("Invalid humanoid rig");
+   const boneSet=new Set(targetBones),rest=new Map(),restSource=new Map();
+   for(const [name,b] of origin)restSource.set(name,b.getWorldQuaternion(new T.Quaternion()));
+   const descriptors=targetBones.map(b=>{
+     const src=origin.get(b.name.toLowerCase()),q=b.getWorldQuaternion(new T.Quaternion()),offset=q.clone();
+     if(src&&/^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky|thigh|calf|foot|ball)/i.test(b.name)){
+       const child=b.children.find(c=>c.isBone);
+       const head=b.getWorldPosition(new T.Vector3()),tail=child?child.getWorldPosition(new T.Vector3()):null;
+       if(tail&&tail.distanceToSquared(head)>1e-8){
+         const targetAxis=tail.sub(head).normalize(),sourceAxis=new T.Vector3(0,1,0).applyQuaternion(restSource.get(b.name.toLowerCase()));
+         offset.premultiply(new T.Quaternion().setFromUnitVectors(targetAxis,sourceAxis));
+       }
+     }
+     return {b,src,offset:src?restSource.get(b.name.toLowerCase()).clone().invert().multiply(offset):null,local:b.quaternion.clone(),parent:boneSet.has(b.parent)?b.parent:null};
+   });
+   const mix=new T.AnimationMixer(source),actions={};for(const name of ["idle","walk"]){const clip=clips.find(c=>c.name===name);if(clip){const a=mix.clipAction(clip);a.setEffectiveWeight(name==="idle"?1:0);a.play();actions[name]=a;}}
+   if(!actions.idle||!actions.walk)throw Error("Missing locomotion clips");
+   const globals=new Map(targetBones.map(b=>[b,new T.Quaternion()])),temp=new T.Quaternion();
+   return {model,source,mix,actions,descriptors,globals,temp,weight:0};
+ }
+ poseRig(d,walking,dt){
+   const T=this.T;d.weight+=(Number(walking)-d.weight)*Math.min(1,dt*9);d.actions.idle.setEffectiveWeight(1-d.weight);d.actions.walk.setEffectiveWeight(d.weight);d.mix.update(dt);d.source.updateMatrixWorld(true);
+   for(const item of d.descriptors){
+     const world=d.globals.get(item.b),parent=item.parent?d.globals.get(item.parent):null;
+     if(item.b.name.toLowerCase()==="root"){item.b.quaternion.copy(item.local);world.copy(item.local);continue;}
+     if(item.src&&item.offset){item.src.getWorldQuaternion(world).multiply(item.offset);if(parent)item.b.quaternion.copy(d.temp.copy(parent).invert().multiply(world));else item.b.quaternion.copy(world);}
+     else{item.b.quaternion.copy(item.local);if(parent)world.copy(parent).multiply(item.local);else world.copy(item.local);}
+   }
+ }
+ async attachDetailed(g,lib,key,scene){
+   let model,source,albedo,normal,material,attached=false;
+   try{
+     if(this.dead||this.scene!==scene)return;
+     // Keep asynchronous results separate until the complete model can be displayed.
+     const p=lib[key];const result=await this.parseDetail(lib.loader,p);model=result.scene;
+     const motion=await this.parseDetail(lib.loader,lib.animations);source=motion.scene;
+     albedo=await this.detailTexture(p.albedo,true);normal=await this.detailTexture(p.normal,false);
+     if(this.dead||this.scene!==scene)return;
+     const T=this.T;material=new T.MeshStandardMaterial({map:albedo,normalMap:normal,normalScale:new T.Vector2(.7,.7),roughness:.86,metalness:0,alphaTest:.5,side:T.DoubleSide});
+     const lods=[],oldMaterials=new Set();model.traverse(o=>{if(o.isMesh){if(o.material)oldMaterials.add(o.material);o.material=material;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;lods.push(o);}});
+     oldMaterials.forEach(m=>m.dispose());
+     if(lods.length!==3)throw Error("Missing model LODs");
+     const driver=this.createRigDriver(model,source,motion.animations);
+     model.scale.setScalar(.42);const original=g.userData.model.children.slice();
+     g.userData.model.add(model);for(const o of original)o.visible=false;
+     g.userData.detail={model,driver,lods,original,failed:false};
+     for(const o of lods){o.visible=o.name==="lod1";o.userData.target=g.userData.npcTarget;this.hits.push(o);}
+     attached=true;
+   }catch(e){if(!this.dead&&this.scene===scene)console.warn("Football Life optional model",key,e);}
+   finally{if(!attached){this.releaseDetail(model);this.releaseDetail(source);if(material)material.dispose();if(albedo)albedo.dispose();if(normal)normal.dispose();}}
+ }
+ async loadRealPeople(){
+   const scene=this.scene,people=this.people,npcs=this.props.s.npcs;
+   try{const lib=await this.detailLibrary();if(this.dead||this.scene!==scene)return;
+     for(const key of ["coach","mum"]){const i=npcs.findIndex(n=>n.id===key);if(i<0)continue;const g=people[i];g.userData.npcTarget={kind:"npc",id:key};await this.attachDetailed(g,lib,key,scene);if(this.dead||this.scene!==scene)return;}
+   }catch(e){if(!this.dead&&this.scene===scene)console.warn("Football Life: original models retained",e);}
+ }
+ animateDetailed(g,walking,dt,quality,distance){
+   const d=g.userData.detail;if(!d||d.failed)return false;
+   try{const level=quality==="low"||distance>5?"lod2":quality==="high"&&distance<2.5?"lod0":"lod1";for(const o of d.lods)o.visible=o.name===level;
+     this.poseRig(d.driver,walking,dt);g.userData.model.position.y=0;return true;
+   }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;return false;}
+ }
+
  animatePerson(g,walk,t,strength=1){
    const wave=Math.sin(t*.017),stride=walk?strength:0;
    for(const k of g.userData.limbs){const phase=wave*k.sign;k.leg.rotation.x=phase*.55*stride;k.knee.rotation.x=Math.max(0,-phase)*.72*stride;k.arm.rotation.x=-phase*.38*stride;k.elbow.rotation.x=-.12-Math.max(0,phase)*.18*stride;}
@@ -770,7 +868,7 @@ class FootballScene3D extends React.Component {
    this.parked=this.vehicle(l.car?.color||"#e4ba70",{kind:"car"});this.parked.visible=false;
    this.people=s.npcs.map((n,i)=>this.person(["#7891c8","#6b9f82","#d88387","#b48ed2","#e1b45c"][i%5],["#ddb18f","#bc8967","#e8c1a0","#91684d"][i%4],{kind:"npc",id:n.id},false));
    this.people.forEach((g,i)=>{const age=s.npcs[i].baseAge||20,scale=age<17?.98:1.07;g.userData.model.scale.setScalar(scale);this.tag(g,s.npcs[i].name,0,.86*scale,0,.52);});
-   this.player.position.set(position.x,0,position.y);this.carActor.position.copy(this.player.position);this.focus=new T.Vector3(position.x,0,position.y);this.snapNPC=true;this.last=0;this.lastDraw=0;
+   this.player.position.set(position.x,0,position.y);this.carActor.position.copy(this.player.position);this.focus=new T.Vector3(position.x,0,position.y);this.snapNPC=true;this.last=0;this.lastDraw=0;this.loadRealPeople();
  }
  city(places){
    const T=this.T;
@@ -888,7 +986,7 @@ class FootballScene3D extends React.Component {
        let x,z;if(l.inside){const pos=[[2,2],[4,3],[2,4],[5,4],[1,4],[6,4],[2,3],[4,4],[0,4],[6,3]];[x,z]=pos[i%pos.length];}else{x=q.x+(i%3-1)*.23;z=q.y+.33+(i%2)*.10;}
        const np=new T.Vector3(x,0,z),dist=g.position.distanceTo(np);
        if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
-       g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);this.animatePerson(g,dist>.02&&!this.snapNPC,t+i*95,.74);
+       g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,dist>.02&&!this.snapNPC,dt,quality,g.position.distanceTo(this.player.position)))this.animatePerson(g,dist>.02&&!this.snapNPC,t+i*95,.74);
      }this.snapNPC=false;
      const full=u.mapView==="full"&&!l.inside;for(const b of this.blocks)b.g.visible=full||Math.hypot(b.x-position.x,b.z-position.y)<(quality==="low"?6:quality==="high"?12:8.5);const center=full?new T.Vector3(14.5,0,11.5):this.player.position;
      this.focus.lerp(center,1-Math.exp(-dt*11));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
@@ -1094,7 +1192,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.7"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.7.1"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
