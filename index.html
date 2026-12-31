@@ -1545,7 +1545,7 @@ function streetPlan(places){
  for(const x of ROAD_X)split("z",x,ROAD_Y,WORLD_H);
  for(const z of ROAD_Y)split("x",z,ROAD_X,WORLD_W);
  const clear=(x,z,r)=>!venueCollision(places,x,z,r+.045)&&!lotCollision(places,x,z,r+.045)&&!places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<.27)&&!props.some(p=>Math.hypot(p.x-x,p.z-z)<p.radius+r+.045);
- const add=(kind,x,z,angle,radius,zone)=>{if(x<.05||z<.05||x>WORLD_W-.75||z>WORLD_H-.75||!clear(x,z,radius))return;const p={kind,x,z,angle,radius,zone};props.push(p);const k=Math.floor(x)+","+Math.floor(z);if(!index.has(k))index.set(k,[]);index.get(k).push(p);};
+ const add=(kind,x,z,angle,radius,zone)=>{if(x<.05||z<.05||x>WORLD_W-.75||z>WORLD_H-.75||Math.abs(x-Math.round(x))<radius+.015||Math.abs(z-Math.round(z))<radius+.015||!clear(x,z,radius))return;const p={kind,x,z,angle,radius,zone};props.push(p);const k=Math.floor(x)+","+Math.floor(z);if(!index.has(k))index.set(k,[]);index.get(k).push(p);};
  for(const x of ROAD_X)for(const z of ROAD_Y){junctions.push({x,z,signal:(x+z)%4===0});for(const side of [-1,1]){const xx=x+side*.248,zz=z+side*.365,zone=cityZone(xx,zz);add((x+z)%4===0?"signal":"sign",xx,zz,side===1?Math.PI:0,.019,zone);}}
  for(const q of segments){const len=q.to-q.from;if(len<.8)continue;for(let t=q.from+.42;t<q.to-.25;t+=1.38){for(const side of [-1,1]){const x=q.axis==="z"?q.road+side*.245:t,z=q.axis==="z"?t:q.road+side*.245,angle=q.axis==="z"?side*Math.PI/2:(side>0?Math.PI:0),zone=cityZone(x,z),n=Math.floor(x*19+z*13+side*7);
    add("lamp",x,z,angle,.018,zone);
