@@ -33,6 +33,32 @@ jobs:
             fi
           done
 
+      - name: Install verified CC0 interior models
+        run: |
+          mkdir -p public/assets/visual/furniture
+          cd public/assets/visual/furniture
+          base=https://raw.githubusercontent.com/laanlabs/openPlan3D/4cd0f5b09fe4c169a088b5c4ca09ec378337052b/static/models
+          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer; do
+            curl --fail --location --retry 2 --max-time 40 "$base/$name.glb" -o "$name.glb" || rm -f "$name.glb"
+          done
+          cat > SHA256SUMS <<'EOF'
+            5851cc59c7e12f6f34a01a2ea93d5b9540be4078c1b703f517239fcede98fb32  kitchenFridgeLarge.glb
+            39d4f19608cab7e0fed52303b2c689f5f51fae1bad9b6913cb53d838875e797e  bathroomSink.glb
+            25c1cebad681fe369dc04839a8f08f5da2ccbd99b3a70aa83fe2e4d1590c6951  shower.glb
+            16165cfd03c56c2cb443b800570810a22ef770f65e7a468f6761d9dc14eaaeae  toilet.glb
+            50fe1b5b588edf15bfa9cc880f71a02a4fda6036350b24733d0ef4de5cc5e908  lampRoundFloor.glb
+            2b9c022feb47be857b2c4fdc29f36522766ba9b70c578c31d7c05d71b4377d15  plantSmall1.glb
+            e3dfd2e120af3d4d29b66509e317452cd15bd3f57ac8945575462c582adc6de8  cabinetBedDrawer.glb
+          EOF
+          # Missing or corrupt optional models retain the authored in-game fallback.
+          while read -r hash file; do
+            if ! printf '%s  %s\n' "$hash" "$file" | sha256sum -c -; then
+              rm -f "$file"
+              echo "::warning::Optional furniture asset unavailable: $file"
+            fi
+          done < SHA256SUMS
+          printf '%s\n' 'Kenney Furniture Kit — CC0 1.0' 'https://kenney.nl/assets/furniture-kit' 'Verified mirror: https://github.com/laanlabs/openPlan3D/tree/4cd0f5b09fe4c169a088b5c4ca09ec378337052b/static/models' > CREDITS.txt
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
