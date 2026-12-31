@@ -1107,7 +1107,7 @@ class FootballScene3D extends React.Component {
    const surfaceJobs=[["asphalt","surfaces/asphalt_02-albedo.webp",3],["stone","surfaces/concrete_pavement-albedo.webp",1.8],["plaster","surfaces/rough_concrete-albedo.webp",1.2]];
    const surfaces=surfaceJobs.map(async([kind,path,repeatM])=>{try{const tex=await loadTexture(path);if(!safe()){tex.dispose();return;}this.textures.set("photo-"+kind,tex);for(const [key,mat] of this.mats){if(key.endsWith(":"+kind)){mat.map=tex;mat.color.lerp(new T.Color("#ffffff"),.55);mat.needsUpdate=true;}}
       // Outdoor ground boxes are in grid units, architectural boxes in metres.
-      scene.traverse(o=>{if(!o.isMesh||o.material?.map!==tex||!o.geometry?.attributes.uv||o.geometry.type!=="BoxGeometry")return;const p=o.geometry.parameters;if(!p)return;const worldScale=o.getWorldScale(new T.Vector3()),geom=o.geometry.clone(),uv=geom.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),rw=(face<2?p.depth*worldScale.z:p.width*worldScale.x)*OUT_M,rh=(face===2||face===3?p.depth*worldScale.z:p.height*worldScale.y)*OUT_M;const src=geom.attributes.position;const j=i%4;uv.setXY(i,(j%2)*rw/repeatM,(j<2?1:0)*rh/repeatM);}uv.needsUpdate=true;o.geometry=geom;});}catch(e){console.warn("Football Life surface",kind,e);}});
+      scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material?.map!==tex||!o.geometry?.attributes.uv||o.geometry.type!=="BoxGeometry")return;const p=o.geometry.parameters;if(!p)return;const worldScale=o.getWorldScale(new T.Vector3()),geom=o.geometry.clone(),uv=geom.attributes.uv;for(let i=0;i<uv.count;i++){const face=Math.floor(i/4),rw=(face<2?p.depth*worldScale.z:p.width*worldScale.x)*OUT_M,rh=(face===2||face===3?p.depth*worldScale.z:p.height*worldScale.y)*OUT_M;const src=geom.attributes.position;const j=i%4;uv.setXY(i,(j%2)*rw/repeatM,(j<2?1:0)*rh/repeatM);}uv.needsUpdate=true;o.geometry=geom;});}catch(e){console.warn("Football Life surface",kind,e);}});
    const meshes=(async()=>{try{const loader=await this.visualLoader();const kit=await this.visualFile("kits/urban-facade.glb",url=>loader.loadAsync(url));if(!safe()){this.releaseDetail(kit.scene);return;}
       kit.scene.updateMatrixWorld(true);const parts=new Map();for(const obj of kit.scene.children){parts.set(obj.name,obj);}
       // Each named facade element is replaced only after the actual model has loaded.
@@ -1139,6 +1139,51 @@ class FootballScene3D extends React.Component {
    for(const side of [-1,1]){for(let floor=0;floor*3+1.9<H;floor++)for(const dz of [-d*.24,d*.24])win(side*(w/2+.026),floor*3+1.6,a.cz+dz,1.05,1.25,side*Math.PI/2);this.box(g,side*(w/2+.05),H/2,f-.18,.10,H,.10,"#818a83",target,"metal");}
  }
  metricPitch(g,w,d,target,stadium=false){this.box(g,0,.025,0,w+1,.05,d+1,"#356a40",target,"grass");for(let i=0;i<12;i++)this.box(g,(i-5.5)*w/12,.058,0,w/12,.016,d,i%2?"#528954":"#61975a",target,"grass");for(const k of [-1,1]){this.box(g,k*w/2,.074,0,.12,.012,d,"#f1f0e7",target);this.box(g,0,.074,k*d/2,w,.012,.12,"#f1f0e7",target);}this.box(g,0,.075,0,.12,.012,d,"#f1f0e7",target);const T=this.T,r=stadium?9.15:Math.min(5,d*.17),ring=this.shape(g,new T.RingGeometry(r-.06,r+.06,48),"#f1f0e7",0,.080,0,target);ring.rotation.x=-Math.PI/2;const goal=stadium?7.32:5,gh=stadium?2.44:2,pen=stadium?16.5:Math.min(9,w*.20),pw=stadium?40.32:Math.min(18,d*.7);for(const k of [-1,1]){const x=k*w/2;for(const z of [-goal/2,goal/2])this.box(g,x,gh/2,z,.12,gh,.12,"#f7f8ee",target);this.box(g,x,gh,0,.12,.12,goal,"#f7f8ee",target);this.box(g,x-k*pen,.077,0,.12,.012,pw,"#f1f0e7",target);for(const z of [-pw/2,pw/2])this.box(g,x-k*pen/2,.077,z,pen,.012,.12,"#f1f0e7",target);}}
+
+ addCityBlocks(places){
+   const T=this.T,M=OUT_M,layout=cityLots(places),chunks=new Map(),dummy=new T.Object3D();
+   const gable=new T.BufferGeometry();gable.setAttribute("position",new T.Float32BufferAttribute([
+   -.5,0,.5,.5,0,.5,0,1,.5, .5,0,-.5,-.5,0,-.5,0,1,-.5,
+   -.5,0,-.5,-.5,0,.5,0,1,.5, -.5,0,-.5,0,1,.5,0,1,-.5,
+   0,1,-.5,0,1,.5,.5,0,.5, 0,1,-.5,.5,0,.5,.5,0,-.5],3));gable.computeVertexNormals();
+   gable.setAttribute("uv",new T.Float32BufferAttribute([0,0,1,0,.5,1,0,0,1,0,.5,1,0,0,1,0,1,1,0,0,1,1,0,1,0,0,1,0,1,1,0,0,1,1,0,1],2));
+   const geometries={box:new T.BoxGeometry(1,1,1),roof:gable,shrub:new T.IcosahedronGeometry(.5,1)};
+   const mats={wall:new T.MeshStandardMaterial({color:"#ffffff",map:this.surface("plaster"),roughness:.89}),trim:new T.MeshStandardMaterial({color:"#ffffff",roughness:.87}),glass:new T.MeshStandardMaterial({color:"#ffffff",roughness:.23,metalness:.20,envMapIntensity:.85}),roof:new T.MeshStandardMaterial({color:"#ffffff",map:this.surface("roof"),roughness:.9,side:T.DoubleSide}),green:new T.MeshStandardMaterial({color:"#ffffff",roughness:1}),ground:new T.MeshStandardMaterial({color:"#ffffff",roughness:.96,map:this.surface("stone")})};
+   const put=(p,kind,geo,x,y,z,w,h,d,color,angle=0)=>{
+     const cx=Math.floor(p.x/4)*4+2,cz=Math.floor(p.z/4)*4+2,key=cx+","+cz;
+     if(!chunks.has(key))chunks.set(key,{cx,cz,batches:new Map()});const chunk=chunks.get(key),k=kind+":"+geo;if(!chunk.batches.has(k))chunk.batches.set(k,[]);
+     const c=Math.cos(p.angle),sn=Math.sin(p.angle);chunk.batches.get(k).push({x:p.x+(x*c+z*sn)/M-cx,y:y/M,z:p.z+(-x*sn+z*c)/M-cz,w:w/M,h:h/M,d:d/M,color,angle:p.angle+angle});
+   };
+   for(const p of layout.lots){
+     const {w,d,h,roof,type,zone}=p,f=d/2,trim=zone==="lux"?"#eee8d7":"#c5b8a4",res=type!=="shop",glass=zone==="east"?"#526b79":"#56717b";
+     const box=(kind,x,y,z,ww,hh,dd,c,angle=0)=>put(p,kind,"box",x,y,z,ww,hh,dd,c,angle);
+     box("ground",0,.04,0,w+1,.08,d+1.0,"#b6b0a0");
+     box("wall",0,h/2,0,w,h,d,p.color);box("trim",0,.25,0,w+.08,.50,d+.08,"#9f9e91");
+     if(roof>1){put(p,"roof","roof",0,h,0,w+.55,roof,d+.55,zone==="lux"?"#9b795f":"#93614e");box("trim",0,h-.05,0,w+.63,.16,d+.64,trim);box("wall",w*.22,h+roof*.65,-d*.13,.47,1.25,.47,"#8d7b6c");}
+     else{box("trim",0,h+.14,0,w+.28,.28,d+.28,trim);box("trim",0,h+.30,0,w-.65,.10,d-.65,"#828b87");if(type==="block")box("wall",0,h+.63,-d*.18,2.1,.9,1.65,"#acaca2");}
+     const win=(x,y,z,ww,hh,angle=0)=>{box("trim",x,y,z,ww+.15,hh+.14,.12,trim,angle);const ss=Math.sin(angle),cc=Math.cos(angle);box("glass",x+ss*.085,y,z+cc*.085,ww,hh,.045,glass,angle);box("trim",x+ss*.117,y,z+cc*.117,.045,hh,.035,"#e0dfd4",angle);box("trim",x+ss*.13,y-hh/2-.05,z+cc*.13,ww+.21,.09,.16,trim,angle);};
+     box("trim",0,1.1,f+.04,1.22,2.2,.10,trim);box(type==="shop"?"glass":"trim",0,1.05,f+.10,1.0,2.10,.06,type==="shop"?glass:"#645748");box("trim",.36,1.04,f+.16,.06,.10,.045,"#c4b18a");
+     for(const side of [-1,1])win(side*w*.29,1.62,f+.04,type==="shop"?2.45:1.13,type==="shop"?1.9:1.35);
+     if(type==="shop"){box("trim",0,2.84,f+.12,w*.89,.48,.14,"#425e5b");for(let i=0;i<6;i++)box("trim",(i-2.5)*w*.15,2.49,f+.55,w*.15,.12,.95,i%2?"#eee1c8":"#92675b");}
+     for(let level=1;level*3+1<h-.20;level++){const y=level*3+1.37;box("trim",0,level*3,0,w+.10,.12,d+.10,trim);for(const j of [-1,0,1])win(j*w*.29,y,f+.035,1.15,1.35);if(type==="block"&&level%2===1){box("trim",0,level*3+.07,f+.52,w*.60,.16,1.05,trim);box("trim",0,level*3+.88,f+1.01,w*.60,.06,.055,"#64706a");for(let j=-3;j<=3;j++)box("trim",j*w*.084,level*3+.51,f+1.01,.055,.77,.055,"#64706a");}}
+     for(const k of [-1,1]){for(let level=0;level*3+1.8<h;level++)win(k*(w/2+.028),level*3+1.6,0,1.12,1.3,k*Math.PI/2);if(res)win(k*w*.25,1.55,-f-.03,1.1,1.3,Math.PI);}
+     const lead=Math.max(.65,(Math.abs(p.axis==="x"?p.z-p.road:p.x-p.road)-.27)*M-d/2);
+     box("ground",0,.035,f+lead/2,1.45,.07,lead,"#c6c0b3");
+     if(res){for(const k of [-1,1]){box("ground",k*w*.31,.07,f+.80,w*.40,.12,1.4,"#9a997b");for(let i=0;i<4;i++)put(p,"green","shrub",k*w*.31+(i-1.5)*.37,.43,f+.90,.66,.72,.68,["#668451","#557548","#758b54"][i%3]);}}
+   }
+   for(const chunk of chunks.values()){const g=new T.Group();g.position.set(chunk.cx,0,chunk.cz);this.scene.add(g);this.blocks.push({g,x:chunk.cx,z:chunk.cz,urban:true});
+     for(const [key,items] of chunk.batches){const [kind,geo]=key.split(":"),mesh=new T.InstancedMesh(geometries[geo],mats[kind],items.length);for(let i=0;i<items.length;i++){const a=items[i];dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(0,a.angle,0);dummy.scale.set(a.w,a.h,a.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color(a.color));}mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=kind==="wall"||kind==="roof";g.add(mesh);}
+   }
+ }
+ addStreetConnectors(places){
+   const M=OUT_M,T=this.T,paths=[],dummy=new T.Object3D(),lots=cityLots(places).lots;
+   // Narrow paved pedestrian routes along the gaps between blocks, skipping existing venues.
+   for(let z=0;z<WORLD_H;z+=1)for(let x=0;x<WORLD_W-1;x++){if(ROAD_Y.includes(z)||ROAD_X.some(a=>Math.abs(a-x-.5)<.5)||!lots.some(p=>Math.hypot(p.x-x-.5,p.z-z)<.95))continue;let clear=true;for(let t=.05;t<1;t+=.1){if(venueCollision(places,x+t,z,.065)||lotCollision(places,x+t,z,.065)){clear=false;break;}}if(clear)paths.push([x+.5,z,.86,.10]);}
+   if(paths.length){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,.004,1),this.material("#b7b5a7","stone"),paths.length);paths.forEach(([x,z,w,d],i)=>{dummy.position.set(x,.001,z);dummy.scale.set(w,1,d);dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;this.scene.add(mesh);}
+   // Streetlights close to junctions and a small set of trees along avenues.
+   for(const x of ROAD_X)for(const z of ROAD_Y){if((x+z)%3!==0)continue;const px=x+.255,pz=z+.255;if(venueCollision(places,px,pz,.06)||lotCollision(places,px,pz,.06))continue;const g=new T.Group();g.position.set(px,0,pz);g.scale.setScalar(5.5/M);this.scene.add(g);this.blocks.push({g,x:px,z:pz});this.lamp(g,0,0,true);}
+ }
+
  city(places){
    const T=this.T,M=OUT_M;this.box(this.scene,(WORLD_W-1)/2,-.12,(WORLD_H-1)/2,110,.20,100,"#829c70",null,"grass");this.box(this.scene,(WORLD_W-1)/2,-.028,(WORLD_H-1)/2,WORLD_W,.054,WORLD_H,"#8da773",null,"grass");
    this.blocks=[];this.nightLights=[];const vertical=ROAD_X,horizontal=ROAD_Y;
@@ -1153,13 +1198,13 @@ class FootballScene3D extends React.Component {
      else if(["park","plaza"].includes(type)&&p.landmark!=="station"){this.box(m,0,.02,0,15,.04,13,type==="plaza"?"#bdb6a4":"#8ca56f",target,type==="plaza"?"stone":"grass");this.box(m,0,.055,0,2,.07,13,"#b9b29f",target,"stone");for(const k of [-1,1]){this.box(m,k*4,.45,3,1.7,.12,.48,"#a98a65",target,"wood");this.box(m,k*4,.78,2.77,1.7,.49,.11,"#a98a65",target,"wood");for(const j of [-.65,.65])this.box(m,k*4+j,.20,3,.08,.42,.42,"#656d61");this.tree(k*.28,-.20,g,.25);}if(type==="plaza"||p.landmark==="garden"){this.cyl(m,0,.30,-3,1.55,.60,"#aaa79b",target);this.cyl(m,0,.63,-3,1.39,.025,"#719faa",target,"glass");}this.tag(g,p.name,0,2.5/M,0,3/M);}
      else{this.metricBuilding(m,p,target);this.tag(g,p.name,0,buildingHeight(p)+.8/M,0,3.6/M);}
    }
-   this.addGreenery(places,vertical,horizontal);this.addStreetDetail(places);for(const p of places){if(p.id==="street"||p.type==="pitch"||p.landmark)continue;const a=dimensions(p);if(!solidVenue(p))continue;this.streetProps.push({x:p.x+(a.w*.5+.7)/OUT_M,z:p.y-.01,kind:(p.x+p.y)%3===0?"hydrant":(p.x+p.y)%3===1?"bin":"utility",angle:(p.x%4)*Math.PI/2});}
-   for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z))continue;if((x*7+z*13)%13===0){const g=new T.Group();g.position.set(x+.22,0,z+.18);this.scene.add(g);this.blocks.push({g,x,z});const lamp=new T.Group();lamp.scale.setScalar(5.5/M);g.add(lamp);this.lamp(lamp,0,0,x>=10);}else if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
+   this.addCityBlocks(places);this.addStreetConnectors(places);this.addGreenery(places,vertical,horizontal);this.addStreetDetail(places);for(const p of places){if(p.id==="street"||p.type==="pitch"||p.landmark)continue;const a=dimensions(p);if(!solidVenue(p))continue;this.streetProps.push({x:p.x+(a.w*.5+.7)/OUT_M,z:p.y-.01,kind:(p.x+p.y)%3===0?"hydrant":(p.x+p.y)%3===1?"bin":"utility",angle:(p.x%4)*Math.PI/2});}
+   for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z)||lotCollision(places,x+.12,z-.15,.19))continue;if((x*7+z*13)%13===0){const g=new T.Group();g.position.set(x+.22,0,z+.18);this.scene.add(g);this.blocks.push({g,x,z});const lamp=new T.Group();lamp.scale.setScalar(5.5/M);g.add(lamp);this.lamp(lamp,0,0,x>=10);}else if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
  }
  addGreenery(places,vertical,horizontal){
    const T=this.T;const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute([-.0012,0,0,.0012,0,0,.0004,.007,.0008,-.0012,0,0,.0004,.007,.0008,0,.005,.0012],3));geo.computeVertexNormals();const mat=new T.MeshStandardMaterial({color:"#89a269",roughness:1,side:T.DoubleSide});
    let seed=43;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296),dummy=new T.Object3D();
-   for(let bx=0;bx<WORLD_W;bx+=8)for(let bz=0;bz<WORLD_H;bz+=8){const coords=[];for(let n=0;n<160;n++){const x=bx+rand()*Math.min(8,WORLD_W-bx)-.5,z=bz+rand()*Math.min(8,WORLD_H-bz)-.5;if(vertical.some(q=>Math.abs(x-q)<.29)||horizontal.some(q=>Math.abs(z-q)<.29)||places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="largePitch"?1.8:.70)))continue;coords.push([x,z,rand()*6.28,.6+rand()*.65,rand()]);}if(!coords.length)continue;
+   for(let bx=0;bx<WORLD_W;bx+=8)for(let bz=0;bz<WORLD_H;bz+=8){const coords=[];for(let n=0;n<160;n++){const x=bx+rand()*Math.min(8,WORLD_W-bx)-.5,z=bz+rand()*Math.min(8,WORLD_H-bz)-.5;if(lotCollision(places,x,z,.13)||vertical.some(q=>Math.abs(x-q)<.29)||horizontal.some(q=>Math.abs(z-q)<.29)||places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="largePitch"?1.8:.70)))continue;coords.push([x,z,rand()*6.28,.6+rand()*.65,rand()]);}if(!coords.length)continue;
      const g=new T.Group(),cx=bx+4,cz=bz+4;g.position.set(cx,0,cz);const mesh=new T.InstancedMesh(geo,mat,coords.length);coords.forEach(([x,z,a,k,c],i)=>{dummy.position.set(x-cx,0,z-cz);dummy.rotation.set(0,a,0);dummy.scale.set(k,k,k);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color().setRGB(.65+c*.25,.80+c*.18,.55+c*.25));});mesh.instanceMatrix.needsUpdate=true;g.add(mesh);this.scene.add(g);this.blocks.push({g,x:cx,z:cz,grass:true});}
  }
  room(objects){
@@ -1203,7 +1248,7 @@ class FootballScene3D extends React.Component {
    if(hit){this.props.onTarget(hit.object.userData.target);return;}
    const v=new T.Vector3();if(this.ray.ray.intersectPlane(this.plane,v))this.props.onPoint(Math.round(v.x),Math.round(v.z));
  }
- clipThirdCamera(anchor,desired,l,places,objects){const m=metres(l.inside),dir=desired.clone().sub(anchor),len=dir.length();dir.normalize();const hit=(x,y,z)=>{if(l.inside){if(y<1.46&&(x<-.40||z<-.40))return true;return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+.04&&Math.abs(z-o.y)<d+.04&&y<objectHeight(o);});}return venueCollision(places,x,z,.15/m,y);};let limit=len;for(let d=.28/m;d<len;d+=.12/m){const q=anchor.clone().addScaledVector(dir,d);if(hit(q.x,q.y,q.z)){limit=Math.max(.35/m,d-.20/m);break;}}return anchor.clone().addScaledVector(dir,limit);}
+ clipThirdCamera(anchor,desired,l,places,objects){const m=metres(l.inside),dir=desired.clone().sub(anchor),len=dir.length();dir.normalize();const hit=(x,y,z)=>{if(l.inside){if(y<1.46&&(x<-.40||z<-.40))return true;return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+.04&&Math.abs(z-o.y)<d+.04&&y<objectHeight(o);});}return venueCollision(places,x,z,.15/m,y)||lotCollision(places,x,z,.15/m,y);};let limit=len;for(let d=.28/m;d<len;d+=.12/m){const q=anchor.clone().addScaledVector(dir,d);if(hit(q.x,q.y,q.z)){limit=Math.max(.35/m,d-.20/m);break;}}return anchor.clone().addScaledVector(dir,limit);}
  tick(t){
    if(this.dead||!this.renderer)return;this.frame=requestAnimationFrame(q=>this.tick(q));if(t-this.lastDraw<(this.props.u.graphics==='low'?30:15))return;this.lastDraw=t;
    try{
@@ -1230,7 +1275,7 @@ class FootballScene3D extends React.Component {
        if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
        const walkingNpc=dist>.02&&!this.snapNPC,npcSpeed=walkingNpc?Math.min(1.7,dist*m*4):0;g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,walkingNpc,dt,quality,g.position.distanceTo(this.player.position),npcSpeed))this.animatePerson(g,walkingNpc,t+i*95,.74,dt,npcSpeed);
      }this.snapNPC=false;
-     const full=u.mapView==="full"&&!l.inside;for(const slot of this.vehicleSlots){const v=slot.g.userData.realVehicle;if(!v)continue;const dist=slot.g.position.distanceTo(this.player.position)*metres(l.inside);v.high.visible=quality!=="low"&&dist<30;v.far.visible=!v.high.visible;}for(const b of this.blocks){const dist=Math.hypot(b.x-position.x,b.z-position.y);b.g.visible=b.grass?quality!=="low"&&dist<(quality==="high"?12:9):full||dist<(quality==="low"?8:quality==="high"?17:12);if(b.g.visible)for(const child of b.g.children)if(child.userData.worldLabel)child.visible=full||dist<4.2;}const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
+     const full=u.mapView==="full"&&!l.inside;for(const slot of this.vehicleSlots){const v=slot.g.userData.realVehicle;if(!v)continue;const dist=slot.g.position.distanceTo(this.player.position)*metres(l.inside);v.high.visible=quality!=="low"&&dist<30;v.far.visible=!v.high.visible;}for(const b of this.blocks){const dist=Math.hypot(b.x-position.x,b.z-position.y);b.g.visible=b.grass?quality!=="low"&&dist<(quality==="high"?12:9):b.urban?full||dist<(quality==="low"?8:quality==="high"?15:11):full||dist<(quality==="low"?8:quality==="high"?17:12);if(b.g.visible)for(const child of b.g.children)if(child.userData.worldLabel)child.visible=full||dist<4.2;}const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
      this.focus.lerp(center,1-Math.exp(-dt*(third?14:8)));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
      const w=Math.max(1,this.host.current.clientWidth),hgt=Math.max(1,this.host.current.clientHeight);
      if(this.width!==w||this.height!==hgt){this.width=w;this.height=hgt;this.renderer.setSize(w,hgt,false);}
@@ -1300,7 +1345,7 @@ function roomLayout(s){
 }
 function routeGrid(s,inside,start,end){
  const maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1;
- const blocked=new Set(inside?roomLayout(s).filter(q=>q.kind!=='door').map(q=>q.x+','+q.y):[]);if(!inside){for(let x=0;x<WORLD_W;x++)for(let y=0;y<WORLD_H;y++)if(venueCollision(engine_ts_1.places,x,y,.014))blocked.add(x+','+y);}
+ const blocked=new Set(inside?roomLayout(s).filter(q=>q.kind!=='door').map(q=>q.x+','+q.y):[]);if(!inside){for(let x=0;x<WORLD_W;x++)for(let y=0;y<WORLD_H;y++)if(venueCollision(engine_ts_1.places,x,y,.014)||lotCollision(engine_ts_1.places,x,y,.014))blocked.add(x+','+y);}
  if(!Number.isInteger(end.x)||!Number.isInteger(end.y)||end.x<0||end.y<0||end.x>maxX||end.y>maxY)return null;
  const key=(x,y)=>x+','+y,target=key(end.x,end.y),source=key(start.x,start.y);
  if(inside&&blocked.has(target))return null;
@@ -1420,10 +1465,51 @@ function dimensions(p){const t=p.type||p.id,d=p.district||"sud";let w=9,depth=7,
 function buildingHeight(p){const a=dimensions(p);return (a.h+a.roof)/OUT_M;}
 function solidVenue(p){return p.landmark==="station"||!["street","pitch","park","plaza"].includes(p.type||p.id);}
 function venueCollision(places,x,z,pad=0,y=0){return places.some(p=>{if(!solidVenue(p))return false;const a=dimensions(p),cx=p.x+a.cx/OUT_M,cz=p.y+a.cz/OUT_M;return Math.abs(x-cx)<a.w/2/OUT_M+pad&&Math.abs(z-cz)<a.depth/2/OUT_M+pad&&y<(a.h+a.roof)/OUT_M;});}
+
+const cityLayoutCache=new WeakMap();
+function cityZone(x,y){return x>=30?(y<12?"sport":"east"):y>=24?"green":x<10?"sud":x<20?"mid":"lux";}
+function cityLots(places){
+ if(cityLayoutCache.has(places))return cityLayoutCache.get(places);
+ const reserved=[],lots=[],index=new Map(),M=OUT_M;
+ const rect=(x,z,w,d)=>({x,z,w,d});
+ const overlaps=(a,b,pad=.045)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.z-b.z)<(a.d+b.d)/2+pad;
+ for(const p of places){if(p.id==="street")continue;const a=dimensions(p);
+   if(p.landmark==="stadium"){reserved.push(rect(p.x+a.cx/M,p.y+a.cz/M,5.2,3.2));continue;}
+   if(p.type==="pitch"){reserved.push(rect(p.x,p.y,(p.landmark==="largePitch"?64:44)/M,(p.landmark==="largePitch"?44:29)/M));continue;}
+   if(!solidVenue(p)){reserved.push(rect(p.x,p.y,1.05,1.05));continue;}
+   reserved.push(rect(p.x+a.cx/M,p.y+a.cz/M,(a.w+3)/M,(a.depth+6)/M));reserved.push(rect(p.x,p.y,.50,.40));
+ }
+ let seed=298417;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ const palette={sud:["#d0bfa4","#c7a28b","#e0ceaa","#b7b3a5","#d8cbb8"],mid:["#c4b8a5","#d4c6b0","#aab5b0","#c1a28e","#e1d5be"],lux:["#e2dac9","#d3c7b5","#c6c6b8","#d9d4c8"],east:["#b5bfc1","#b2b5ae","#d4c8b7","#c1b6a4"],sport:["#b5c3c0","#c6c9bf","#9daeb4"],green:["#d1c5a5","#c3a38b","#d8ceb6","#bac1a8"]};
+ const add=(x,z,road,side,axis)=>{
+   const zone=cityZone(x,z),v=rand(),type=zone==="mid"||zone==="east"?(v<.48?"block":v<.76?"shop":"house"):zone==="sport"?(v<.55?"shop":"block"):zone==="lux"?(v<.72?"villa":"block"):v<.78?"house":"block";
+   const w=type==="block"?10.5+rand()*2.5:type==="villa"?10+rand()*2:type==="shop"?9+rand()*2:7+rand()*2.2;
+   const d=type==="block"?8.1+rand()*1.8:6.7+rand()*1.4,h=type==="block"?(zone==="east"?9+Math.floor(rand()*3)*3:6+Math.floor(rand()*3)*3):type==="shop"?3.8+rand()*1.3:zone==="lux"?5.8:3.1+Math.floor(rand()*2)*2.65;
+   const roof=type==="house"||type==="villa"?1.3+rand()*.85:.35,angle=axis==="x"?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2);
+   const bw=(axis==="x"?w:d)/M,bd=(axis==="x"?d:w)/M,lot=rect(x,z,bw,bd);
+   if(x-bw/2<-.23||x+bw/2>WORLD_W-.72||z-bd/2<-.23||z+bd/2>WORLD_H-.72)return;
+   if(ROAD_X.some(q=>Math.abs(x-q)<bw/2+.295)||ROAD_Y.some(q=>Math.abs(z-q)<bd/2+.295))return;
+   if(reserved.some(p=>overlaps(lot,p,.095)))return;
+   // Leave the existing integer-grid travel network clear and preserve all save coordinates.
+   if(Math.abs(x-Math.round(x))<bw/2+.025||Math.abs(z-Math.round(z))<bd/2+.025)return;
+   const color=palette[zone][Math.floor(rand()*palette[zone].length)],id="lot:"+lots.length;
+   const q={id,x,z,w,d,h,roof,bw,bd,angle,type,zone,color,road,side,axis,label:type==="shop"?"Locale commerciale":type==="block"?"Condominio privato":type==="villa"?"Villa privata":"Abitazione privata"};
+   lots.push(q);reserved.push(lot);const k=Math.floor(x)+","+Math.floor(z);if(!index.has(k))index.set(k,[]);index.get(k).push(q);
+ };
+ for(const road of ROAD_Y)for(const side of [-1,1])for(let x=.5;x<WORLD_W-1;x++){if(cityZone(x,road)==="green"&&rand()<.48)continue;add(x,road+side*.61,road,side,"x");}
+ for(const road of ROAD_X)for(const side of [-1,1])for(let z=.5;z<WORLD_H-1;z++){if(cityZone(road,z)==="green"&&rand()<.55)continue;add(road+side*.61,z,road,side,"z");}
+ // Smaller local residential streets between main avenues; open green space remains in the south.
+ for(let z=1.5;z<24;z+=2)for(let x=.5;x<30;x++){if(rand()<.43)continue;add(x,z,z+.5,-1,"x");}
+ const layout={lots,index};cityLayoutCache.set(places,layout);return layout;
+}
+function nearbyLots(places,x,z){const ix=Math.floor(x),iz=Math.floor(z),out=[],index=cityLots(places).index;for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){const row=index.get(i+","+j);if(row)out.push(...row);}return out;}
+function lotCollision(places,x,z,pad=0,y=0){return nearbyLots(places,x,z).some(p=>Math.abs(x-p.x)<p.bw/2+pad&&Math.abs(z-p.z)<p.bd/2+pad&&y<(p.h+p.roof)/OUT_M);}
+function lotEntrance(p){return {x:p.x+Math.sin(p.angle)*(p.d/2+.55)/OUT_M,z:p.z+Math.cos(p.angle)*(p.d/2+.55)/OUT_M};}
+
 function objectFoot(o){return ({door:[0,0],car:[.46,1.10],bed:[.44,.52],fridge:[.23,.24],sofa:[.50,.27],table:[.43,.34],desk:[.43,.34],tv:[.39,.23]})[o.kind]||[.42,.34];}
 function objectHeight(o){return ({door:2.1,bed:.60,fridge:1.8,sofa:1.0,table:.76,desk:1.08,tv:1.4,car:1.48,shelf:1.8,counter:1.1}[o.kind]||1.0)/IN_M;}
 function analogWorldVector(x,y,yaw=Math.PI){const m=Math.min(1,Math.hypot(x,y));if(m<.13)return {x:0,y:0,m:0};const xx=Math.cos(yaw)*x-Math.sin(yaw)*y,yy=Math.sin(yaw)*x+Math.cos(yaw)*y,len=Math.hypot(xx,yy)||1;return {x:xx/len,y:yy/len,m:(m-.13)/.87};}
-function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1,pad=.27/metres(inside);if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;if(inside)return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+pad&&Math.abs(y-o.y)<d+pad;});if(venueCollision(places,x,y,pad))return true;if(s.life.travel!=="vehicle"){for(const c of parkedStreetCars(places))if(Math.abs(x-c.x)<.047+pad&&Math.abs(y-c.y)<.109+pad)return true;if(s.life.car&&Math.abs(x-s.life.car.x-.16)<.047+pad&&Math.abs(y-s.life.car.y-.14)<.109+pad)return true;}return false;}
+function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1,pad=.27/metres(inside);if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;if(inside)return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+pad&&Math.abs(y-o.y)<d+pad;});if(venueCollision(places,x,y,pad)||lotCollision(places,x,y,pad))return true;if(s.life.travel!=="vehicle"){for(const c of parkedStreetCars(places))if(Math.abs(x-c.x)<.047+pad&&Math.abs(y-c.y)<.109+pad)return true;if(s.life.car&&Math.abs(x-s.life.car.x-.16)<.047+pad&&Math.abs(y-s.life.car.y-.14)<.109+pad)return true;}return false;}
 function uprightLimit(horizontal,vertical,maxDegrees){const y=Math.max(.000001,vertical),angle=Math.max(0,maxDegrees)*Math.PI/180;return Math.min(Math.max(0,horizontal),y*Math.tan(angle));}
 function locomotionWeights(speed,walking=true){const v=walking?Math.max(0,speed):0,cl=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=cl(x);return x*x*(3-2*x);},moving=smooth(v/.55),jog=smooth((v-1.6)/1.1),run=smooth((v-2.85)/1.55);return {idle:1-moving,walk:moving*(1-jog)*(1-run),jog:moving*jog*(1-run),run:moving*run};}
 function strideCycle(speed){const v=Math.max(0,speed),t=Math.max(0,Math.min(1,(v-1.6)/1.2)),r=Math.max(0,Math.min(1,(v-2.8)/1.6));return (.68+(.55*t)+(.48*r)+Math.min(1,v/1.6)*.52);}
@@ -1442,19 +1528,20 @@ function advanceMotion(p,input,dt,blocked,vehicle=false,inside=false){
 
 function DistrictMap({app,s,u}){
  const h=react_1.default.createElement,p=worldPosition(s),all=engine_ts_1.places.filter(q=>q.id!=='street'),zones=['sud','mid','lux','sport','east','green'],z=u.cityFilter||'all',query=(u.citySearch||'').trim().toLowerCase(),visible=all.filter(q=>(z==='all'||q.district===z)&&(!query||q.name.toLowerCase().includes(query)));
- const go=q=>{app.ui({cityMap:false,mapView:'close'});app.walkTo(q.x,q.y,{label:q.name});};
+ const lots=cityLots(engine_ts_1.places).lots;const go=q=>{app.ui({cityMap:false,mapView:'close'});app.walkTo(q.x,q.y,{label:q.name});};
  const areas=[[0,0,10,24,'#537457','sud'],[10,0,10,24,'#657c6e','mid'],[20,0,10,24,'#698b68','lux'],[30,0,18,12,'#456d83','sport'],[30,12,18,24,'#72827a','east'],[0,24,30,12,'#577e48','green']];
  return h('section',{className:'district-map',role:'dialog','aria-modal':true,'aria-label':'Mappa di Aurora'},
- h('div',{className:'district-title'},h('div',null,h('p',{className:'eyebrow'},'MONDO APERTO · AURORA'),h('h2',null,'Mappa della città'),h('small',null,'6 quartieri · '+all.length+' luoghi · '+WORLD_W+' × '+WORLD_H)),h('button',{'aria-label':'Chiudi mappa',onClick:()=>app.ui({cityMap:false})},'✕')),
+ h('div',{className:'district-title'},h('div',null,h('p',{className:'eyebrow'},'MONDO APERTO · AURORA'),h('h2',null,'Mappa della città'),h('small',null,'6 quartieri · '+all.length+' luoghi visitabili · '+lots.length+' edifici aggiuntivi')),h('button',{'aria-label':'Chiudi mappa',onClick:()=>app.ui({cityMap:false})},'✕')),
  h('svg',{viewBox:'0 0 48 36',className:'district-overview','aria-label':'Mappa dei quartieri',role:'img'},
  ...areas.map(([x,y,w,d,c,k])=>h('rect',{key:k,x,y,width:w,height:d,fill:c,stroke:'#1b3028',strokeWidth:.14})),
  ...ROAD_X.map(x=>h('path',{key:'x'+x,d:'M'+(x+.5)+' 0 V36',stroke:'#c2c8ba',strokeWidth:.38,opacity:.65})),...ROAD_Y.map(y=>h('path',{key:'y'+y,d:'M0 '+(y+.5)+' H48',stroke:'#c2c8ba',strokeWidth:.38,opacity:.65})),
+ ...lots.map(q=>h('rect',{key:q.id,x:q.x+.5-q.bw/2,y:q.z+.5-q.bd/2,width:q.bw,height:q.bd,fill:q.type==='shop'?'#d8c9a7':'#a3a99b',opacity:(z==='all'||q.zone===z) ? .9 : .2,rx:.035})),
  ...all.map(q=>h('circle',{key:q.id,cx:q.x+.5,cy:q.y+.5,r:q.landmark?.62:.35,fill:visible.includes(q)?(q.type==='pitch'?'#d1ff80':'#f1e7d0'):'#b9c0af',opacity:visible.includes(q)?1:.28})),
  h('circle',{cx:p.x+.5,cy:p.y+.5,r:.78,fill:'#aaff62',stroke:'#18341c',strokeWidth:.24}),h('circle',{cx:p.x+.5,cy:p.y+.5,r:.22,fill:'#18341c'})),
  h('div',{className:'district-legend'},...zones.map(k=>h('button',{key:k,className:z===k?'selected':'',onClick:()=>app.ui({cityFilter:z===k?'all':k})},districtName(k)))),
  h('input',{placeholder:'Cerca un luogo…',value:u.citySearch||'',onChange:e=>app.ui({citySearch:e.target.value}),'aria-label':'Cerca luogo'}),
  s.life.inside&&h('p',{className:'muted'},'Esci dall’edificio per raggiungere una nuova destinazione.'),
- h('div',{className:'district-results'},...visible.map(q=>h('button',{key:q.id,disabled:s.life.inside||u.match,onClick:()=>go(q)},h('span',null,h('b',null,q.name),h('small',null,districtName(q.district))),h('span',null,Math.abs(q.x-p.x)+Math.abs(q.y-p.y),' passi →'))),visible.length===0&&h('p',{className:'muted'},'Nessun luogo trovato.')));
+ h('div',{className:'district-results'},...visible.map(q=>h('button',{key:q.id,disabled:s.life.inside||u.match,onClick:()=>go(q)},h('span',null,h('b',null,q.name),h('small',null,districtName(q.district))),h('span',null,(Math.round(Math.hypot(q.x-p.x,q.y-p.y)*OUT_M))+' m →'))),visible.length===0&&h('p',{className:'muted'},'Nessun luogo trovato.')));
 }
 
 
@@ -1472,6 +1559,7 @@ function proximityTargets(s,pos,places,objects,previous){
  if(l.inside){for(const o of objects){const [w,h]=objectFoot(o),d=Math.hypot(Math.max(0,Math.abs(pos.x-o.x)-w),Math.max(0,Math.abs(pos.y-o.y)-h))*m;add({key:"object:"+o.id,kind:"object",id:o.id,label:o.label,actions:o.actions},d,1.35);}}
  else if(l.travel!=="vehicle"){
   for(const p of places){if(p.id==="street")continue;const t=p.type||p.id,solid=solidVenue(p),x=p.x,y=solid?p.y-1.3/OUT_M:p.y;let d=distance(x,y);if(!solid&&t==="pitch"){const a=p.landmark==="largePitch"?[30,20]:[20,12.5];d=Math.hypot(Math.max(0,Math.abs(pos.x-x)*m-a[0]),Math.max(0,Math.abs(pos.y-y)*m-a[1]));}else if(!solid){d=Math.max(0,d-3);}add({key:"place:"+p.id,kind:"place",id:p.id,label:p.name},d,solid?2.8:2.5);}
+  for(const lot of nearbyLots(places,pos.x,pos.y)){const door=lotEntrance(lot);add({key:lot.id,kind:"privateBuilding",id:lot.id,label:lot.label},distance(door.x,door.z),2.1);}
   if(l.car){const d=distance(l.car.x+.16,l.car.y+.14);add({key:"car",kind:"car",label:"Il tuo veicolo"},Math.max(0,d-1),2.1);}
   for(const c of parkedStreetCars(places))add({key:c.id,kind:"streetcar",id:c.id,label:c.kind==="rosso-classico"?"Coupé parcheggiata":"Auto parcheggiata"},Math.max(0,distance(c.x,c.y)-1),1.8);
  }else add({key:"driving",kind:"driving",label:"Il tuo veicolo"},0,1);
@@ -1486,6 +1574,7 @@ function contextGame(s,t,places){
 }
 function proximityOptions(s,t,places){
  if(!t)return [];
+ if(t.kind==="privateBuilding")return [{id:"privateDoor",label:"Entra",detail:"Edificio non ancora visitabile",disabled:"Accesso privato",hours:0,cost:0}];
  if(t.kind==="streetcar")return [{id:"inspectCar",label:"Osserva l’auto",detail:"Veicolo di un altro abitante",hours:0,cost:0},{id:"lockedCar",label:"Sali a bordo",detail:"Veicolo privato",disabled:"Non è il tuo veicolo",hours:0,cost:0}];
  let q=contextGame(s,t,places),options=worldOptions(q,"activity");
  if(t.kind==="npc")return options.filter(o=>o.id.endsWith(":"+t.id));
@@ -1499,7 +1588,7 @@ function ContextActions({app,s,u}){
  const h=react_1.default.createElement,targets=u.nearby||[],selected=targets.find(t=>t.key===u.nearbySelected)||targets[0];if(!selected||u.sheet||u.cityMap||u.match||u.walking)return null;
  const options=proximityOptions(s,selected,engine_ts_1.places),npc=selected.kind==="npc"?s.npcs.find(n=>n.id===selected.id):null;
  return h("aside",{className:"context-actions","aria-label":"Azioni disponibili nelle vicinanze"},
- h("div",{className:"context-heading"},h("span",{className:"context-indicator"}),h("div",null,h("strong",null,selected.label),h("small",null,npc?npc.role+" · "+relationship(s,npc):selected.kind==="place"?"Luogo vicino":selected.kind==="object"?"Oggetto vicino":"Veicolo"))),
+ h("div",{className:"context-heading"},h("span",{className:"context-indicator"}),h("div",null,h("strong",null,selected.label),h("small",null,npc?npc.role+" · "+relationship(s,npc):selected.kind==="place"||selected.kind==="privateBuilding"?"Luogo vicino":selected.kind==="object"?"Oggetto vicino":"Veicolo"))),
  targets.length>1&&h("div",{className:"context-targets"},targets.slice(0,5).map(t=>h("button",{key:t.key,className:t.key===selected.key?"selected":"",onClick:()=>app.ui({nearbySelected:t.key})},t.label))),
  u.nearbyInfo===selected.key&&selected.kind==="streetcar"&&h("small",{className:"context-info"},"Veicolo privato. Trovi auto acquistabili in concessionaria."),h("div",{className:"context-options"},options.length?options.map(o=>h("button",{key:o.id,disabled:!!o.disabled,onClick:()=>app.chooseNearby(selected.key,o.id),title:o.disabled||o.detail},h("span",null,o.label),h("small",null,o.disabled||o.detail))):h("small",null,"Nessuna azione disponibile")),
  );
@@ -1661,7 +1750,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.21"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.22"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
