@@ -76,6 +76,10 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 /* Alpha 0.11 — districts and navigation */
 .district-map{position:absolute;z-index:18;inset:10px 10px 8px;max-width:760px;margin:0 auto;background:#10231bf5;color:#edf5e9;border:1px solid #b9ef7240;border-radius:20px;box-shadow:0 12px 40px #0008;display:flex;flex-direction:column;gap:8px;overflow:auto;padding:14px;touch-action:pan-y}.district-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.district-title h2{font-size:23px;margin:3px 0}.district-title button{min-width:42px}.district-overview{display:block;width:100%;height:min(33vh,260px);flex-shrink:0;border-radius:12px;background:#18392c;border:1px solid #c9efab30}.district-legend{display:flex;flex-wrap:wrap;gap:4px}.district-legend button{font-size:11px;padding:5px 8px;min-height:32px}.district-legend button.selected{background:#b9ef72;color:#142710}.district-results{overflow:auto;min-height:70px;flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:5px;align-content:start}.district-results button{text-align:left;display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:12px;padding:8px;min-height:47px}.district-results button span:first-child{display:grid;gap:2px}.district-results button span:last-child{white-space:nowrap;color:#c5e8a9;font-size:10px}.district-results small{font-size:10px;letter-spacing:0}.district-map input{padding:9px 10px}.district-map .muted{font-size:11px}
 @media(max-width:600px){.district-map{inset:6px;border-radius:14px;padding:10px;gap:6px}.district-title h2{font-size:19px}.district-overview{height:min(28vh,220px)}.district-results{grid-template-columns:1fr}.district-legend button{font-size:10px;min-height:30px}}
+
+/* Alpha 0.12: third-person HUD */
+.soft-theme .sim-stage:after{box-shadow:inset 0 0 70px #12261f22}.soft-theme .sim-camera .iso-mode-label{font-size:8px;letter-spacing:.04em}.soft-theme .sim-bottom .fl-stick{background:radial-gradient(circle,#30483c35 0 34%,#16292199 69%);border-color:#e0f6e088}.soft-theme .sim-actionbuttons .primary{border-radius:50%;width:82px;height:82px;font-size:11px;letter-spacing:.01em}.soft-theme .sim-actionbuttons button:not(.primary){border-radius:20px;min-height:36px;font-size:11px}.soft-theme .sim-actionbuttons{justify-items:center}.soft-theme .sim-hint{background:#10241db3;max-width:95%;font-weight:500;white-space:normal}.soft-agenda,.soft-objectives{background:#14251ec7}.soft-objectives{bottom:165px}.soft-player{background:#14251ec7}.soft-theme .sim-camera button{width:42px;height:42px}
+@media(max-width:600px){.soft-theme .sim-camera button{width:36px;height:36px}.soft-theme .sim-actionbuttons .primary{width:70px;height:70px}.soft-theme .sim-actionbuttons button:not(.primary){font-size:10px;padding:5px 9px}.soft-player{bottom:121px}.soft-theme .sim-hint{font-size:9px}.soft-agenda{max-width:43%;opacity:.94}}
 </style></head><body><div id="boot-help" style="max-width:640px;margin:32px auto;padding:24px;background:#fff;color:#15232c;border-radius:12px;font-family:Arial,sans-serif;line-height:1.55"><h1 style="font-size:25px;margin-bottom:12px">Football Life — Le origini</h1><p id="boot-message">Il gioco si sta avviando. Se questa schermata resta visibile, il visualizzatore non sta eseguendo JavaScript.</p><p style="margin-top:12px">Apri il file <strong>Football-Life-avvio.html</strong> in un vero browser (Chrome, Edge o Firefox su PC), non nell'anteprima di ChatGPT, File o di un archivio ZIP.</p><noscript><p style="margin-top:12px;font-weight:bold">JavaScript è disattivato: il gioco non può avviarsi in questa anteprima.</p></noscript><p id="boot-error" style="margin-top:12px;overflow-wrap:anywhere"></p></div><div id="root"></div><script>(function(){window.addEventListener('error',function(e){var box=document.getElementById('boot-help');if(box){box.style.display='block';document.getElementById('boot-message').textContent='Il gioco ha incontrato un errore durante l’avvio.';document.getElementById('boot-error').textContent=e.message||'Errore JavaScript';}});setTimeout(function(){var box=document.getElementById('boot-help');if(box&&box.style.display!=='none'){if(!document.getElementById('boot-error').textContent)document.getElementById('boot-message').textContent='Avvio non completato. Ricarica il sito in Safari.';}},3000);})();</script><script>/*
  React v16.0.0
  react.production.min.js
@@ -650,7 +654,7 @@ class FootballScene3D extends React.Component {
      this.renderer.domElement.style.touchAction="none";
      this.renderer.domElement.setAttribute("aria-label","Mondo 3D interattivo");
      this.host.current.appendChild(this.renderer.domElement);
-     this.isoCamera=new T.OrthographicCamera(-4,4,4,-4,.04,100);this.eyeCamera=new T.PerspectiveCamera(67,1,.035,80);this.camera=this.eyeCamera;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.18;
+     this.isoCamera=new T.OrthographicCamera(-4,4,4,-4,.04,100);this.eyeCamera=new T.PerspectiveCamera(67,1,.035,80);this.camera=this.eyeCamera;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
      this.ray=new T.Raycaster();this.plane=new T.Plane(new T.Vector3(0,1,0),0);
      this.pointer=e=>{if(this.drag&&!this.drag.moved)this.pick(e);this.drag=null;};this.down=e=>{if(e.button>0||this.props.u.sheet)return;this.drag={x:e.clientX,y:e.clientY,moved:false};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}};this.move=e=>{if(!this.drag||this.props.u.cameraMode==="iso"||this.props.u.mapView==="full")return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(!this.drag.moved&&Math.hypot(dx,dy)<6)return;this.drag.moved=true;this.drag.x=e.clientX;this.drag.y=e.clientY;this.props.onLook(dx,dy);};this.cancel=()=>{this.drag=null;};this.lost=e=>{e.preventDefault();this.fail();};
      this.renderer.domElement.addEventListener("pointerup",this.pointer);this.renderer.domElement.addEventListener("pointerdown",this.down);this.renderer.domElement.addEventListener("pointermove",this.move);this.renderer.domElement.addEventListener("pointercancel",this.cancel);
@@ -713,11 +717,11 @@ class FootballScene3D extends React.Component {
  cyl(parent,x,y,z,r,height,c,target){return this.shape(parent,new this.T.CylinderGeometry(r,r,height,12),c,x,y,z,target);}
  tag(parent,txt,x,y,z,scale=.85){
    const T=this.T,canvas=document.createElement("canvas");canvas.width=256;canvas.height=64;
-   const ctx=canvas.getContext("2d");ctx.fillStyle="rgba(249,245,232,.94)";ctx.fillRect(0,4,256,56);
-   ctx.font="bold 26px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#364a40";ctx.fillText(txt,128,32,246);
+   const ctx=canvas.getContext("2d");ctx.fillStyle="rgba(19,35,30,.86)";ctx.fillRect(0,8,256,48);
+   ctx.font="bold 26px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f1f3eb";ctx.fillText(txt,128,32,246);
    const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
    const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:true}));
-   sp.position.set(x,y,z);sp.scale.set(scale,scale/4,1);parent.add(sp);return sp;
+   sp.position.set(x,y,z);sp.scale.set(scale,scale/4,1);parent.add(sp);sp.userData.worldLabel=true;return sp;
  }
 
  tree(x,z,parent=this.scene,scale=1){
@@ -767,6 +771,14 @@ class FootballScene3D extends React.Component {
    if(hs==="curly"){for(let i=0;i<13;i++){const a=i*2.399;const r=.02+(i%4)*.011;this.ball(model,Math.cos(a)*r,.707+(i%3)*.008,Math.sin(a)*r-.005,.022,hair,target);}}
    else if(hs==="long"){this.ellipsoid(model,0,.625,-.049,.081,.090,.037,hair,target);for(const x of [-1,1])this.ellipsoid(model,x*.064,.63,-.018,.018,.06,.035,hair,target);}
    else{for(let i=0;i<6;i++){const o=this.ellipsoid(model,(i-2.5)*.021,.705+(i%3)*.004,-.007,.014,hs==="fade"?.012:.020,.051,hair,target);o.rotation.y=-.24;}}
+   if(hero){
+     // Garment stitching, yoke and cuffs visible in the rear-view camera.
+     this.box(model,0,.444,-.070,.145,.007,.006,top==="sport"?"#dce6ea":"#60696c",target,"fabric");
+     if(top==="starter"){this.ellipsoid(model,0,.475,-.066,.061,.038,.016,color,target,"fabric");this.ellipsoid(model,0,.469,-.077,.042,.022,.009,"#62696a",target,"fabric");}
+     if(top==="sport"){for(const k of [-1,1])this.box(model,k*.067,.393,-.066,.013,.124,.006,"#dbe7db",target,"fabric");}
+     for(const k of [-1,1]){this.box(model,k*.050,.265,-.061,.057,.032,.006,"#445264",target,"fabric");this.box(model,k*.050,.282,-.064,.055,.003,.006,"#8491a0",target,"fabric");}
+     this.box(model,0,.296,-.059,.13,.007,.005,"#4f5c69",target,"fabric");
+   }
    const limbs=[];
    for(const sign of [-1,1]){
      const leg=new T.Group();leg.position.set(sign*.046,.25,0);model.add(leg);
@@ -778,6 +790,7 @@ class FootballScene3D extends React.Component {
      for(let i=0;i<3;i++)this.box(knee,0,-.098,.013+i*.015,.028,.003,.003,"#e0dbd0",target);
      const arm=new T.Group();arm.position.set(sign*.113,.464,0);model.add(arm);arm.rotation.z=sign*.12;
      this.capsule(arm,0,-.038,0,.034,.066,color,target,"fabric");
+     if(hero&&longSleeve)this.ellipsoid(arm,0,-.077,0,.032,.012,.033,color,target,"fabric");
      const elbow=new T.Group();elbow.position.y=-.10;arm.add(elbow);
      this.profile(elbow,[[-.100,.018,.019],[-.078,.024,.025],[-.028,.029,.027],[.012,.028,.027]],longSleeve?color:skin,target,longSleeve?"fabric":"skin");
      this.ellipsoid(elbow,0,-.117,.005,.022,.035,.018,skin,target,"skin");this.ellipsoid(elbow,-sign*.017,-.108,.019,.009,.018,.009,skin,target,"skin");
@@ -885,10 +898,10 @@ class FootballScene3D extends React.Component {
    }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;return false;}
  }
 
- animatePerson(g,walk,t,strength=1){
-   const wave=Math.sin(t*.017),stride=walk?strength:0;
-   for(const k of g.userData.limbs){const phase=wave*k.sign;k.leg.rotation.x=phase*.55*stride;k.knee.rotation.x=Math.max(0,-phase)*.72*stride;k.arm.rotation.x=-phase*.38*stride;k.elbow.rotation.x=-.12-Math.max(0,phase)*.18*stride;}
-   g.userData.model.position.y=walk?Math.abs(Math.sin(t*.017))*.012:Math.sin(t*.002)*.002;
+ animatePerson(g,walk,t,strength=1,dt=.033,speed=0){
+   const a=g.userData.anim||(g.userData.anim={phase:0,blend:0});const want=walk?strength:0;a.blend+=(want-a.blend)*(1-Math.exp(-dt*12));a.phase+=dt*(speed>2.1?15:10.5);const wave=Math.sin(a.phase),stride=a.blend,run=Math.max(0,Math.min(1,(speed-1.8)/2.3));
+   for(const k of g.userData.limbs){const phase=wave*k.sign;k.leg.rotation.x=phase*(.48+.18*run)*stride;k.knee.rotation.x=Math.max(0,-phase)*(.65+.25*run)*stride;k.arm.rotation.x=-phase*(.32+.23*run)*stride;k.elbow.rotation.x=-.12-run*.65-Math.max(0,phase)*.18*stride;}
+   g.userData.model.position.y=Math.abs(wave)*.013*stride+Math.sin(t*.002)*.0015*(1-Math.min(1,stride));g.userData.model.rotation.x=.09*run;
  }
 
  vehicle(color,target){
@@ -900,7 +913,7 @@ class FootballScene3D extends React.Component {
  keyOf(s){return (s.life.inside?"in:"+s.location+":"+s.life.furniture.join(","):"out")+":"+(s.life.car?.id||"")+":"+(s.life.car?.color||"")+":"+s.npcs.length+":"+JSON.stringify(s.life.style);}
  build(){
    this.disposeScene();const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.shadowTexture=this.shadowMapTexture();
-   this.scene=new T.Scene();this.scene.background=new T.Color(l.inside?"#d5e0d5":"#a8c9d2");if(!l.inside)this.scene.fog=new T.Fog("#bfd8e4",9,26);
+   this.scene=new T.Scene();this.scene.background=new T.Color(l.inside?"#d5e0d5":"#a8c9d2");if(!l.inside){this.scene.fog=new T.Fog("#bfd8e4",13,38);this.buildSky();}
    this.ambient=new T.HemisphereLight("#fff3de","#a2a493",1.45);this.scene.add(this.ambient);
    this.sun=new T.DirectionalLight("#fff1da",2.0);this.sun.position.set(-7,13,9);this.scene.add(this.sun);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.1,far:35});this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=.012;this.sun.shadow.radius=3;this.sun.shadow.camera.updateProjectionMatrix();
    if(l.inside)this.room(this.props.objects);else this.city(places);
@@ -909,10 +922,16 @@ class FootballScene3D extends React.Component {
    this.parked=this.vehicle(l.car?.color||"#e4ba70",{kind:"car"});this.parked.visible=false;
    this.people=s.npcs.map((n,i)=>this.person(["#7891c8","#6b9f82","#d88387","#b48ed2","#e1b45c"][i%5],["#ddb18f","#bc8967","#e8c1a0","#91684d"][i%4],{kind:"npc",id:n.id},false));
    this.people.forEach((g,i)=>{const age=s.npcs[i].baseAge||20,scale=age<17?.98:1.07;g.userData.model.scale.setScalar(scale);this.tag(g,s.npcs[i].name,0,.86*scale,0,.52);});
-   this.player.position.set(position.x,0,position.y+(l.inside?0:.32));this.carActor.position.copy(this.player.position);this.focus=new T.Vector3(position.x,0,position.y);this.snapNPC=true;this.last=0;this.lastDraw=0;this.loadRealPeople();
+   this.player.position.set(position.x,0,position.y+(l.inside?0:.32));this.carActor.position.copy(this.player.position);this.focus=this.player.position.clone();this.thirdPosition=null;this.snapNPC=true;this.last=0;this.lastDraw=0;this.loadRealPeople();
+ }
+ buildSky(){
+   const T=this.T,geo=new T.SphereGeometry(65,24,16),pos=geo.attributes.position,colors=[],low=new T.Color("#dce8df"),high=new T.Color("#6fa6c7");
+   for(let i=0;i<pos.count;i++){const f=Math.pow(Math.max(0,pos.getY(i)/65),.58),c=low.clone().lerp(high,f);colors.push(c.r,c.g,c.b);}
+   geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));this.sky=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,depthWrite:false,fog:false,toneMapped:false}));this.sky.renderOrder=-20;this.sky.frustumCulled=false;this.scene.add(this.sky);
  }
  city(places){
    const T=this.T;
+   this.box(this.scene,(WORLD_W-1)/2,-.235,(WORLD_H-1)/2,110,.22,100,"#829c70",null,"grass");
    for(const [x,z,w,d,c] of [[4.5,11.5,10,24,"#88a46e"],[14.5,11.5,10,24,"#9eb188"],[24.5,11.5,10,24,"#83a46e"],[38.5,5.5,18,12,"#8aa884"],[38.5,23.5,18,24,"#97b18b"],[14.5,29.5,30,12,"#7da56b"]])this.box(this.scene,x,-.11,z,w,.2,d,c,null,"grass");
    this.blocks=[];this.nightLights=[];
    const vertical=ROAD_X,horizontal=ROAD_Y;
@@ -959,6 +978,12 @@ class FootballScene3D extends React.Component {
      if(residential&&d!=="lux"){const roof=this.shape(g,new T.ConeGeometry(.61,.30,4),"#a26e52",0,H+.125,base,target,"stone");roof.rotation.y=Math.PI/4;roof.scale.z=.74;roof.castShadow=true;}
      else{this.box(g,0,H+.055,base,.93,.12,.67,lux?"#c2b9a7":"#b8ad99",target,"stone");if(lux)this.box(g,-.24,H+.16,base,.38,.16,.38,"#e8e1d1",target,"plaster");}
      const front=base+depth/2+.009;
+     // Side facades, roof coping and drainpipes: recognizable from street level.
+     const trim=lux?"#d1c9b8":d==="sport"?"#6c838b":"#a89a87";
+     for(const side of [-1,1]){this.box(g,side*.437,H*.5,base+.25,.022,H,.024,trim,target,"metal");for(const z of [-.22,.04]){this.box(g,side*.435,H*.44,z,.021,.23,.17,"#d5d4c8",target,"stone");this.box(g,side*.449,H*.44,z,.014,.19,.13,"#7598a5",target,"glass");this.box(g,side*.46,H*.44,z,.010,.20,.009,"#dbe3dc",target);}}
+     if(type==="apartment"||d==="east"){for(const k of [-.24,0,.24])this.box(g,k,H-.15,front,.12,.17,.028,"#7896a3",target,"glass");}
+     if(d==="sport"&&!residential){this.box(g,0,H+.125,base,.5,.035,.43,"#64777d",target,"metal");for(const k of [-.27,.27])this.box(g,k,.19,front+.022,.06,.36,.025,"#728f94",target,"metal");}
+     if(residential){this.box(g,-.21,H+.12,base-.12,.09,.19,.09,"#8d7667",target,"stone");this.box(g,-.21,H+.23,base-.12,.115,.035,.115,"#6b6258",target,"stone");}
      this.box(g,0,.26,front,.18,.51,.025,lux?"#4d625b":"#695545",target,"wood");this.box(g,0,.26,front+.021,.012,.51,.008,"#c6b8a1",target);this.ball(g,.057,.25,front+.037,.012,"#c6b17c",target);
      if(shop){for(const k of [-.25,.25])this.windowFrame(g,k,.32,front,.24,.37,lux?"lux":"mid",target);
        const sign=this.box(g,0,.58,front+.038,.77,.11,.035,d==="sud"?"#80584a":lux?"#566153":"#687568",target);this.nightLights.push(sign);
@@ -971,7 +996,7 @@ class FootballScene3D extends React.Component {
      if(!lux&&residential&&H>1.0){this.box(g,0,H-.42,front+.08,.72,.035,.18,"#b2a693",target,"stone");for(let j=-3;j<=3;j++)this.box(g,j*.10,H-.34,front+.16,.012,.14,.013,"#677168",target);this.box(g,0,H-.26,front+.16,.70,.015,.015,"#677168",target);}
      if(lux){this.box(g,-.28,.055,.33,.23,.05,.20,"#c8bda8",target,"stone");this.pot(g,-.29,.08,.33,.85);this.pot(g,.33,.055,.30,.75);}
      else if((x+z)%2===0)this.pot(g,.34,.05,.31,.60);
-     this.tag(g,p.name,0,H+.35,0,.98);
+     this.tag(g,p.name,0,H+.20,0,.72);
    }
    for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){
      if(places.some(p=>Math.abs(p.x-x)+Math.abs(p.y-z)<=1))continue;
@@ -1023,19 +1048,27 @@ class FootballScene3D extends React.Component {
    if(hit){this.props.onTarget(hit.object.userData.target);return;}
    const v=new T.Vector3();if(this.ray.ray.intersectPlane(this.plane,v))this.props.onPoint(Math.round(v.x),Math.round(v.z));
  }
+ clipThirdCamera(anchor,desired,l,places,objects){
+   const T=this.T,dir=desired.clone().sub(anchor),len=dir.length();dir.normalize();
+   const hit=(x,y,z)=>{if(l.inside){if(y<1.46&&(x<-.40||z<-.40))return true;return objects.some(o=>o.kind!=="door"&&Math.abs(x-o.x)<.47&&Math.abs(z-o.y)<.46&&y<(o.kind==="fridge"?.93:.54));}
+     return places.some(p=>!["street","pitch","park","plaza"].includes(p.type||p.id)&&Math.abs(x-p.x)<.48&&z>p.y-.47&&z<p.y+.24&&y<(p.type==="apartment"?1.8:1.26));};
+   let limit=len;for(let d=.28;d<len;d+=.075){const q=anchor.clone().addScaledVector(dir,d);if(hit(q.x,q.y,q.z)){limit=Math.max(.24,d-.13);break;}}
+   return anchor.clone().addScaledVector(dir,limit);
+ }
  tick(t){
    if(this.dead||!this.renderer)return;this.frame=requestAnimationFrame(q=>this.tick(q));if(t-this.lastDraw<(this.props.u.graphics==='low'?30:15))return;this.lastDraw=t;
    try{
      const {s,u,places,position}=this.props,T=this.T,l=s.life;
      if(this.keyOf(s)!==this.key)this.build();
      const dt=Math.min(.09,(t-(this.last||t))/1000);this.last=t;const quality=u.graphics||"balanced";if(this.graphics!==quality){this.graphics=quality;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==="high"?1.65:quality==="low"?1:1.25));this.renderer.shadowMap.enabled=quality!=="low";this.width=0;}
-     const manual=this.props.getMotion?.(),target=new T.Vector3(manual?manual.x:position.x,0,(manual?manual.y:position.y)+(l.inside?0:.32)),d=this.player.position.distanceTo(target);
+     const view=this.props.getView?.(),manual=this.props.getMotion?.(),target=new T.Vector3(manual?manual.x:position.x,0,(manual?manual.y:position.y)+(l.inside?0:.32)),d=this.player.position.distanceTo(target);
      const model=this.player.userData.model;
      if(manual){this.player.position.copy(target);if(manual.speed>.045){const want=Math.atan2(manual.vx,manual.vy),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y));model.rotation.y+=delta*(1-Math.exp(-dt*17));}}
      else if(d>.015){const dx=target.x-this.player.position.x,dz=target.z-this.player.position.z,want=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y));model.rotation.y+=delta*(1-Math.exp(-dt*17));this.player.position.lerp(target,1-Math.exp(-dt*13));}
      else this.player.position.copy(target);
-     const moving=manual?manual.speed>.045:d>.025,strength=manual?Math.min(1.45,.35+manual.speed*.34):1;
-     this.animatePerson(this.player,moving,t*(manual&&manual.speed>2?1.27:1),strength);
+     const moving=manual?manual.speed>.045:d>.025,strength=manual?Math.min(1.42,.24+manual.speed*.32):1;
+     if(view){view.heading=Math.PI-model.rotation.y;if((view.recenter||(!view.active&&!this.drag&&t>view.manualUntil&&moving===false))){const delta=Math.atan2(Math.sin(view.heading-view.yaw),Math.cos(view.heading-view.yaw));view.yaw+=delta*(1-Math.exp(-dt*3.4));if(Math.abs(delta)<.012)view.recenter=false;}}
+     this.animatePerson(this.player,moving,t,strength,dt,manual?.speed||0);
      if(this.player.userData.marker){this.player.userData.marker.rotation.y=t*.002;this.player.userData.marker.position.y=.94+Math.sin(t*.005)*.025;}
      const first=u.cameraMode==="first"&&!(u.mapView==="full"&&!l.inside),third=u.cameraMode==="third"&&!(u.mapView==="full"&&!l.inside);this.player.visible=!first&&(l.travel!=="vehicle"||l.inside);this.carActor.visible=!first&&l.travel==="vehicle"&&!l.inside;this.carActor.position.copy(this.player.position);this.carActor.rotation.y=this.player.userData.model.rotation.y;
      this.parked.visible=!!l.car&&!l.inside&&l.travel==="walk";if(this.parked.visible)this.parked.position.set(l.car.x+.20,0,l.car.y+.2);
@@ -1047,8 +1080,8 @@ class FootballScene3D extends React.Component {
        if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
        g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,dist>.02&&!this.snapNPC,dt,quality,g.position.distanceTo(this.player.position)))this.animatePerson(g,dist>.02&&!this.snapNPC,t+i*95,.74);
      }this.snapNPC=false;
-     const full=u.mapView==="full"&&!l.inside;for(const b of this.blocks)b.g.visible=full||Math.hypot(b.x-position.x,b.z-position.y)<(quality==="low"?6:quality==="high"?12:8.5);const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
-     this.focus.lerp(center,1-Math.exp(-dt*8));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
+     const full=u.mapView==="full"&&!l.inside;for(const b of this.blocks){const dist=Math.hypot(b.x-position.x,b.z-position.y);b.g.visible=full||dist<(quality==="low"?8:quality==="high"?17:12);if(b.g.visible)for(const child of b.g.children)if(child.userData.worldLabel)child.visible=full||dist<4.2;}const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
+     this.focus.lerp(center,1-Math.exp(-dt*(third?14:8)));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
      const w=Math.max(1,this.host.current.clientWidth),hgt=Math.max(1,this.host.current.clientHeight);
      if(this.width!==w||this.height!==hgt){this.width=w;this.height=hgt;this.renderer.setSize(w,hgt,false);}
      const aspect=w/hgt;
@@ -1059,17 +1092,22 @@ class FootballScene3D extends React.Component {
        this.camera.lookAt(this.focus.x+Math.sin(yaw)*Math.cos(pitch),eye+bob+Math.sin(pitch),this.focus.z-Math.cos(yaw)*Math.cos(pitch));
        this.camera.aspect=aspect;this.camera.fov=Math.max(46,Math.min(82,68/Math.sqrt(zoom)));this.camera.updateProjectionMatrix();
      }else if(third){
-       this.camera=this.eyeCamera;const yaw=u.lookYaw||0,dist=l.inside?1.9:2.5,height=l.inside?1.3:1.65;
-       const pos=this.focus;let back=dist;if(l.inside){const vx=-Math.sin(yaw),vz=Math.cos(yaw);if(vx<-.001)back=Math.min(back,Math.max(.45,(pos.x+.34)/-vx));if(vz<-.001)back=Math.min(back,Math.max(.45,(pos.z+.34)/-vz));}this.camera.position.set(pos.x-Math.sin(yaw)*back,height,pos.z+Math.cos(yaw)*back);
-       this.camera.lookAt(pos.x+Math.sin(yaw)*.55,.50,pos.z-Math.cos(yaw)*.55);
-       this.camera.aspect=aspect;this.camera.fov=Math.max(46,Math.min(82,65/Math.sqrt(zoom)));this.camera.updateProjectionMatrix();
+       this.camera=this.eyeCamera;const yaw=view?.yaw??Math.PI,pitch=view?.pitch??.20;
+       const pos=this.focus,dist=(l.inside?1.65:2.08)/Math.sqrt(zoom),base=l.travel==="vehicle"&&!l.inside?.30:.49;
+       const fx=Math.sin(yaw),fz=-Math.cos(yaw),back=dist*Math.cos(pitch),raise=dist*Math.sin(pitch)+.12;
+       const anchor=new T.Vector3(pos.x,base,pos.z),desired=new T.Vector3(pos.x-fx*back,base+raise,pos.z-fz*back);
+       const clip=this.clipThirdCamera(anchor,desired,l,places,this.props.objects);
+       if(!this.thirdPosition||this.thirdKey!==this.key){this.thirdPosition=clip.clone();this.thirdKey=this.key;}else if(clip.distanceTo(anchor)<this.thirdPosition.distanceTo(anchor)-.12)this.thirdPosition.copy(clip);else this.thirdPosition.lerp(clip,1-Math.exp(-dt*13));
+       this.camera.position.copy(this.thirdPosition);
+       this.camera.lookAt(pos.x+fx*.34,base+.035,pos.z+fz*.34);
+       this.camera.aspect=aspect;this.camera.fov=aspect<.85?68:59;this.camera.updateProjectionMatrix();
      }else{
        this.camera=this.isoCamera;const span=(full?Math.max(30,34/Math.max(.7,aspect)):l.inside?2.75:3.15)/zoom;
        this.camera.left=-span*aspect;this.camera.right=span*aspect;this.camera.top=span;this.camera.bottom=-span;
        this.camera.position.set(this.focus.x+Math.sin(angle)*13,13,this.focus.z+Math.cos(angle)*13);
        this.camera.lookAt(this.focus.x,l.inside?.35:.25,this.focus.z);this.camera.updateProjectionMatrix();
      }
-     const hour=s.hour+(l.minute||0)/60,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),twilight=Math.max(0,1-Math.abs(hour-18.5)/2,1-Math.abs(hour-6)/2),night=daylight<.1;this.sun.intensity=.30+2.05*daylight;this.ambient.intensity=l.inside?1.20+daylight*.35:.43+daylight*1.05;this.sun.color.set(twilight>.5?"#ffd1a0":"#fff1da");if(!l.inside){this.scene.background.set(night?"#2d405b":twilight>.5?"#e9bda0":"#bfd8e4");if(this.scene.fog)this.scene.fog.color.copy(this.scene.background);}if(quality!=="low"){this.sun.position.set(position.x-6,11,position.y+5);this.sun.target.position.set(position.x,0,position.y);this.sun.target.updateMatrixWorld();}this.renderer.render(this.scene,this.camera);
+     const hour=s.hour+(l.minute||0)/60,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),twilight=Math.max(0,1-Math.abs(hour-18.5)/2,1-Math.abs(hour-6)/2),night=daylight<.1;this.sun.intensity=.30+2.05*daylight;this.ambient.intensity=l.inside?1.20+daylight*.35:.43+daylight*1.05;this.sun.color.set(twilight>.5?"#ffd1a0":"#fff1da");if(!l.inside){this.scene.background.set(night?"#253954":twilight>.5?"#dfb89e":"#bfd8e4");if(this.scene.fog)this.scene.fog.color.copy(this.scene.background);if(this.sky){this.sky.position.copy(this.camera.position);this.sky.material.color.set(night?"#344766":twilight>.5?"#e6bca0":"#ffffff");}}if(quality!=="low"){this.sun.position.set(position.x-6,11,position.y+5);this.sun.target.position.set(position.x,0,position.y);this.sun.target.updateMatrixWorld();}this.renderer.render(this.scene,this.camera);
    }catch(e){this.fail(e);}
  }
  render(){
@@ -1217,7 +1255,7 @@ class FootballIsoScene extends react_1.default.Component{
 }
 
 
-function analogWorldVector(x,y,angle=.75){const m=Math.min(1,Math.hypot(x,y));if(m<.13)return {x:0,y:0,m:0};const xx=Math.cos(angle)*x+Math.sin(angle)*y/.68,yy=-Math.sin(angle)*x+Math.cos(angle)*y/.68,len=Math.hypot(xx,yy)||1;return {x:xx/len,y:yy/len,m:(m-.13)/.87};}
+function analogWorldVector(x,y,yaw=Math.PI){const m=Math.min(1,Math.hypot(x,y));if(m<.13)return {x:0,y:0,m:0};const xx=Math.cos(yaw)*x-Math.sin(yaw)*y,yy=Math.sin(yaw)*x+Math.cos(yaw)*y,len=Math.hypot(xx,yy)||1;return {x:xx/len,y:yy/len,m:(m-.13)/.87};}
 function motionBlocked(s,x,y,places,objects){
  const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1;
  if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;
@@ -1227,7 +1265,7 @@ function motionBlocked(s,x,y,places,objects){
  return places.some(p=>!['street','pitch','park','plaza'].includes(p.type||p.id)&&Math.abs(x-p.x)<.53&&y-p.y>-.84&&y-p.y<-.035);
 }
 function advanceMotion(p,input,dt,blocked,vehicle=false){
- const v=analogWorldVector(input.x,input.y),intensity=v.m,maximum=vehicle?6.2:1.75+2.35*Math.max(0,(intensity-.70)/.30),speed=intensity*maximum;
+ const v=analogWorldVector(input.x,input.y,input.yaw),intensity=v.m,maximum=vehicle?6.2:1.75+2.35*Math.max(0,(intensity-.70)/.30),speed=intensity*maximum;
  const blend=1-Math.exp(-dt*(intensity>0?13:19));
  let vx=p.vx+(v.x*speed-p.vx)*blend,vy=p.vy+(v.y*speed-p.vy)*blend,x=p.x,y=p.y;
  if(Math.abs(vx)<.008)vx=0;if(Math.abs(vy)<.008)vy=0;
@@ -1263,15 +1301,15 @@ function SimWorld({app,s,u}){
  const open=(mode,context=null)=>{app.stopWalk();app.ui({sheet:true,mode,choice:'',context});};
  const dir=(forward,right,txt,label)=>h('button',{className:'sim-dir',disabled:u.match||u.sheet,onClick:()=>{const v=first||third?relativeDir(u,forward,right):[right,-forward];app.stepWorld(...v);},'aria-label':label},txt);
  const hours=choice?s.hour+choice.hours:0,skipped=choice&&choice.id!=='match'&&Array.from({length:Math.floor(hours/24)},(_,i)=>s.day+i).some(d=>d%7===0&&d!==s.lastMatch);
- const scene=h(window.FootballScene3D,{s,u:{...u,cameraMode:'iso',camAngle:0},places:engine_ts_1.places,position:l.inside?roomPosition(s):worldPosition(s),objects:l.inside?roomLayout(s):[],onTarget:app.tapWorld,onPoint:app.goPoint,onLook:app.lookWorld,getMotion:app.getMotion,fallback:h(FootballIsoScene,{s,u,places:engine_ts_1.places,position:l.inside?roomPosition(s):worldPosition(s),objects:l.inside?roomLayout(s):[],onTarget:app.tapWorld,onPoint:app.goPoint,getMotion:app.getMotion})});
+ const scene=h(window.FootballScene3D,{s,u:{...u,cameraMode:'third',camAngle:0},places:engine_ts_1.places,position:l.inside?roomPosition(s):worldPosition(s),objects:l.inside?roomLayout(s):[],onTarget:app.tapWorld,onPoint:app.goPoint,onLook:app.lookWorld,getMotion:app.getMotion,getView:app.getView,fallback:h(FootballIsoScene,{s,u,places:engine_ts_1.places,position:l.inside?roomPosition(s):worldPosition(s),objects:l.inside?roomLayout(s):[],onTarget:app.tapWorld,onPoint:app.goPoint,getMotion:app.getMotion})});
  const meter=(v,n,icon,c)=>h('div',{key:n,className:'soft-stat'},h('span',{className:'stat-symbol',style:{background:c}},icon),h('div',null,h('small',null,n),h('b',null,v+'%'),h('i',null,h('em',{style:{width:v+'%',background:c}}))));
  const top=h('div',{className:'soft-top'},h('div',{className:'soft-meters'},meter(s.energy,'Energia','ϟ','#779950'),meter(s.hunger,'Sazietà','◉','#c49b58'),meter(s.mood,'Umore','☺','#8ba85c'),meter(s.fitness,'Forma','♥','#bd786a')),h('div',{className:'soft-wallet'},h('span',null,'€'),h('b',null,money(s.cash))));
  const clock=h('div',{className:'soft-clock'},h('div',null,h('small',null,'Giorno '+s.day+' · '+districtName(district(s))),h('b',null,clockLabel(s))),h('div',{className:'clock-controls'},...[['pause','Ⅱ','Pausa'],['normal','▶','Tempo normale'],['fast','»','Tempo veloce']].map(([speed,t,label])=>h('button',{key:speed,disabled:u.match,'aria-label':label,'aria-pressed':u.timeSpeed===speed,className:u.timeSpeed===speed?'selected':'',onClick:()=>app.ui({timeSpeed:speed})},t)),h('button',{onClick:()=>open('time'),'aria-label':'Avanza ore o giorni'},'⋯')));
  const agenda=h('div',{className:'soft-agenda'},h('strong',null,districtName(district(s))),h('small',null,s.day%7===0?'⚽  Oggi: partita '+stage(s):'⚽  Partita tra '+(7-s.day%7)+' giorni'),h('small',null,'17:00  Allenamento (consigliato)'),h('small',null,'20:00  Cena (consigliata)'));
- const camera=h('div',{className:'sim-camera'},h('div',{className:'iso-mode-label'},'3D'),h('button',{className:'quality-button',onClick:()=>app.ui({graphics:u.graphics==='low'?'balanced':u.graphics==='balanced'?'high':'low'}),'aria-label':'Cambia qualità grafica'},u.graphics==='high'?'HD':u.graphics==='low'?'ECO':'STD'),h('button',{onClick:()=>app.ui({camZoom:Math.min(1.9,(u.camZoom||1)+.2)}),'aria-label':'Ingrandisci'},'+'),h('button',{onClick:()=>app.ui({camZoom:Math.max(.7,(u.camZoom||1)-.2)}),'aria-label':'Riduci'},'−'),h('button',{onClick:()=>{app.stopWalk();app.ui({cityMap:true,mapView:'close'});},'aria-label':'Mappa città'},'▧'));
+ const camera=h('div',{className:'sim-camera'},h('div',{className:'iso-mode-label'},'3ª PERSONA'),h('button',{onClick:()=>app.centerView(),'aria-label':'Ricentra la telecamera',title:'Ricentra telecamera'},'◎'),h('button',{className:'quality-button',onClick:()=>app.ui({graphics:u.graphics==='low'?'balanced':u.graphics==='balanced'?'high':'low'}),'aria-label':'Cambia qualità grafica'},u.graphics==='high'?'HD':u.graphics==='low'?'ECO':'STD'),h('button',{onClick:()=>app.ui({camZoom:Math.min(1.9,(u.camZoom||1)+.2)}),'aria-label':'Ingrandisci'},'+'),h('button',{onClick:()=>app.ui({camZoom:Math.max(.7,(u.camZoom||1)-.2)}),'aria-label':'Riduci'},'−'),h('button',{onClick:()=>{app.stopWalk();app.ui({cityMap:true,mapView:'close'});},'aria-label':'Mappa città'},'▧'));
  const controls=h('div',{className:'sim-bottom'},h('div',{className:'soft-player'},h('div',{className:'soft-avatar'},s.name.slice(0,1).toUpperCase()),h('div',null,h('b',null,s.name+' · '+engine_ts_1.age(s)),h('small',null,s.club.name+' · '+stage(s)))),h(FootballJoystick,{disabled:u.match||u.sheet||u.cityMap,onVector:app.setAnalog}),h('div',{className:'sim-actionbuttons'},busy?h('button',{onClick:()=>app.stopWalk(),disabled:u.match},'Ferma'):h('button',{className:'primary',disabled:u.match,onClick:()=>open('activity')},'Interagisci'),h('button',{disabled:u.match,onClick:()=>open('time')},'Avanza tempo')));
  const objective=h('div',{className:'soft-objectives'},h('strong',null,'◎ Obiettivi'),h('small',null,(s.energy>=70?'✓':'□')+' Energia almeno 70%'),h('small',null,(s.skill>=50?'✓':'□')+' Tecnica 50/100 · '+s.skill),h('small',null,(s.matches>0?'✓':'□')+' Gioca una partita'));
- const hint=h('div',{className:'sim-hint'},u.walking?'In movimento…':'Levetta: cammina · Al bordo: corri');
+ const hint=h('div',{className:'sim-hint'},u.walking?'In movimento…':'Levetta: muoviti · Trascina lo schermo: guarda intorno');
  let sheet=null;
  if(u.sheet){
   const npc=ctx?.npc?s.npcs.find(n=>n.id===ctx.npc):null;
@@ -1296,9 +1334,12 @@ function Meter({ label, value }) { return react_1.default.createElement("div", {
 class App extends react_1.default.Component {
     constructor() {
         super(...arguments);
-        this.state = { game: restore(), ui: { tab: 'Mondo', name: 'Andrea', country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, search: '', shots: [], phase: 0, match: false, notice: '', walking:false, choice:'', mode:'activity',mapView:'close',destination:'',sheet:false,context:null,cityMap:false,cityFilter:'all',citySearch:'',camAngle:0,camZoom:1,cameraMode:'iso',lookYaw:0,lookPitch:-.11,timeSpeed:'pause',graphics:(()=>{try{const q=localStorage.getItem("football-life-graphics");return ["low","balanced","high"].includes(q)?q:"balanced";}catch{return "balanced";}})(),style:(()=>{try{return localStorage.getItem('football-life-ui')||'immersive'}catch{return 'immersive'}})() } };
+        this.state = { game: restore(), ui: { tab: 'Mondo', name: 'Andrea', country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, search: '', shots: [], phase: 0, match: false, notice: '', walking:false, choice:'', mode:'activity',mapView:'close',destination:'',sheet:false,context:null,cityMap:false,cityFilter:'all',citySearch:'',camAngle:0,camZoom:1,cameraMode:'third',lookYaw:Math.PI,lookPitch:.20,timeSpeed:'pause',graphics:(()=>{try{const q=localStorage.getItem("football-life-graphics");return ["low","balanced","high"].includes(q)?q:"balanced";}catch{return "balanced";}})(),style:(()=>{try{return localStorage.getItem('football-life-ui')||'immersive'}catch{return 'immersive'}})() } };
         this.ui = (p) => {if(p.tab&&p.tab!=='Mondo')p={...p,cityMap:false};if((p.tab&&p.tab!=='Mondo')||p.sheet||p.cityMap||p.match||p.style==='classic')this.setAnalog?.(0,0);if(p.graphics){try{localStorage.setItem("football-life-graphics",p.graphics)}catch{}}if(p.style){try{localStorage.setItem('football-life-ui',p.style)}catch{}}this.setState(({ui})=>({ui:{...ui,...p}}));};
-        this.lookWorld=(dx,dy)=>this.setState(({ui})=>({ui:{...ui,lookYaw:(ui.lookYaw||0)-dx*.006,lookPitch:Math.max(-.85,Math.min(.55,(ui.lookPitch??-.11)+dy*.005))}}));
+        this.view={yaw:Math.PI,pitch:.20,heading:Math.PI,manualUntil:0,active:false,recenter:false};
+        this.getView=()=>this.view;
+        this.lookWorld=(dx,dy)=>{const v=this.view;v.yaw-=dx*.006;v.pitch=Math.max(.06,Math.min(.63,v.pitch+dy*.004));v.manualUntil=performance.now()+2400;v.recenter=false;};
+        this.centerView=()=>{this.view.manualUntil=0;this.view.recenter=true;};
         this.tickClock=()=>{const {game:s,ui:u}=this.state;if(!s||u.tab!=='Mondo'||u.match||u.walking||u.sheet||u.cityMap||u.timeSpeed==='pause'||u.style==='classic')return;const n=engine_ts_1.clone(s);n.life.minute+=u.timeSpeed==='fast'?30:5;while(n.life.minute>=60){n.life.minute-=60;engine_ts_1.advance(n,1);}this.commit(n);};
         this.stopWalk=()=>{window.clearInterval(this.walkTimer);this.walkTimer=null;if(this.state.ui.walking)this.ui({walking:false});};
         this.showContext=(context)=>{this.ui({walking:false,sheet:true,mode:'activity',choice:'',context:context||null});};
@@ -1319,8 +1360,8 @@ class App extends react_1.default.Component {
         this.goPoint=(x,y)=>{const s=this.state.game;if(s&&!this.state.ui.match)this.walkPath(s.life.inside,x,y,null);};
         
         this.motion={input:{x:0,y:0},pose:null,grid:null,key:null};this.motionLast=0;
-        this.setAnalog=(x,y)=>{const m=this.motion;if(!m)return;const u=this.state.ui;if(u.tab!=='Mondo'||u.match||u.sheet||u.cityMap||u.style==='classic'){x=0;y=0;}if(Math.hypot(x,y)>.13&&Math.hypot(m.input.x,m.input.y)<=.13)this.stopWalk();m.input={x,y};};
-        this.resetAnalog=()=>{const m=this.motion;if(m){m.input={x:0,y:0};m.pose=null;m.grid=null;m.key=null;}};
+        this.setAnalog=(x,y)=>{const m=this.motion;if(!m)return;const u=this.state.ui;if(u.tab!=='Mondo'||u.match||u.sheet||u.cityMap||u.style==='classic'){x=0;y=0;}if(Math.hypot(x,y)>.13&&Math.hypot(m.input.x,m.input.y)<=.13)this.stopWalk();m.input={x,y};this.view.active=Math.hypot(x,y)>.13;};
+        this.resetAnalog=()=>{const m=this.motion;if(m){m.input={x:0,y:0};m.pose=null;m.grid=null;m.key=null;}this.view.active=false;};
         this.getMotion=()=>this.motion?.pose||null;
         this.updateMotion=(dt)=>{const s=this.state.game,u=this.state.ui,m=this.motion;if(!s||!m||u.tab!=='Mondo'||u.style==='classic'||u.match){this.resetAnalog();return;}
           const inside=s.life.inside,grid=inside?roomPosition(s):worldPosition(s),key=inside?'in:'+s.location:'out';
@@ -1329,7 +1370,7 @@ class App extends react_1.default.Component {
           const input=u.sheet||u.cityMap?{x:0,y:0}:m.input;if(!m.pose&&Math.hypot(input.x,input.y)<.13)return;
           if(!m.pose)m.pose={...grid,vx:0,vy:0,speed:0,manual:true};
           const objects=inside?roomLayout(s):[],places=engine_ts_1.places;
-          const previous=m.pose,pose=advanceMotion(previous,input,dt,(x,y)=>motionBlocked(s,x,y,places,objects),s.life.travel==='vehicle'&&!inside);
+          const previous=m.pose,pose=advanceMotion(previous,{...input,yaw:this.view.yaw},dt,(x,y)=>motionBlocked(s,x,y,places,objects),s.life.travel==='vehicle'&&!inside);
           let gx=Math.max(0,Math.min(inside?6:WORLD_W-1,Math.round(pose.x))),gy=Math.max(0,Math.min(inside?5:WORLD_H-1,Math.round(pose.y))),next=s;
           const step=inside?roomStep:walkStep;
           if(gx!==grid.x){const q=step(next,gx-grid.x,0);if(q===next){pose.x=previous.x;pose.vx=0;gx=grid.x;}else next=q;}
@@ -1400,7 +1441,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.11"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.12"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
