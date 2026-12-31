@@ -908,7 +908,7 @@ class FootballScene3D extends React.Component {
      const driver=this.createRigDriver(model,source,motion.animations);
      model.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(model),raw=bb.max.y-bb.min.y;if(raw>0){const target=g.userData.personHeight/g.userData.metres/g.userData.model.scale.y;model.scale.setScalar(target/raw);model.position.y=-bb.min.y*target/raw;}else model.scale.setScalar(.42);const original=g.userData.model.children.slice();
      g.userData.model.add(model);for(const o of original)o.visible=false;
-     g.userData.detail={model,driver,lods,original,failed:false};if(g.userData.hero)this.prepareFeet(g);if(g.userData.hero){if(key==="youngHero")this.applyHeroClothing(g,model);this.setState({heroAsset:true,youngHero:key==="youngHero"});}
+     g.userData.detail={model,driver,lods,original,failed:false};if(g.userData.hero){try{this.prepareFeet(g);}catch(e){console.warn('Football Life foot grounding unavailable',e);}}if(g.userData.hero){if(key==="youngHero")this.applyHeroClothing(g,model);this.setState({heroAsset:true,youngHero:key==="youngHero"});}
      for(const o of lods){o.visible=o.name===(g.userData.hero?"lod0":"lod1");if(g.userData.npcTarget){o.userData.target=g.userData.npcTarget;this.hits.push(o);}}
      attached=true;
    }catch(e){if(!this.dead&&this.scene===scene)console.warn("Football Life optional model",key,e);}
@@ -952,7 +952,7 @@ class FootballScene3D extends React.Component {
    const floor=g.position.y,sole=f=>Math.min(f.foot.getWorldPosition(new T.Vector3()).y-f.heelOffset,f.ball.getWorldPosition(new T.Vector3()).y-f.ballOffset);
    const low=Math.min(...d.feet.map(sole)),running=speed>3.1,desired=Math.max(-.065/m,Math.min(.11/m,floor-low));
    // Correct height only near the ground; leave the flight phase of running intact.
-   const want=running&&low-floor>.045/m?Math.max(0,desired):desired;
+   const want=running&&low-floor>.045/m?0:desired;
    d.groundOffset+=(want-d.groundOffset)*(1-Math.exp(-dt*19));outer.position.y=base+d.groundOffset;g.updateMatrixWorld(true);
    for(const f of d.feet){const foot=f.foot.getWorldPosition(new T.Vector3()),height=sole(f)-floor,step= f.prev?foot.clone().sub(f.prev):null;f.prev=foot.clone();
      const contact=height<.055/m&&(!step||step.y<.025/m),safe=distance<.28&&Math.abs(turn)<4.0;
@@ -965,7 +965,7 @@ class FootballScene3D extends React.Component {
  animateDetailed(g,walking,dt,quality,distance,speed=0,travel=0,turn=0){
    const d=g.userData.detail;if(!d||d.failed)return false;
    try{const distanceM=distance*(g.userData.metres||1),level=g.userData.hero?"lod0":quality==="low"||distanceM>18?"lod2":quality==="high"&&distanceM<8?"lod0":"lod1";for(const o of d.lods)o.visible=o.name===level;
-     this.poseRig(d.driver,walking,dt,speed,g.userData.hero?travel:speed*dt);g.userData.model.position.y=g.userData.baseY||0;if(g.userData.hero)this.groundHero(g,dt,speed,travel,turn);return true;
+     this.poseRig(d.driver,walking,dt,speed,g.userData.hero?travel:speed*dt);g.userData.model.position.y=g.userData.baseY||0;if(g.userData.hero&&d.feet?.length)this.groundHero(g,dt,speed,travel,turn);return true;
    }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;if(g.userData.hero)this.setState({heroAsset:false,youngHero:false});return false;}
  }
 
@@ -1182,7 +1182,7 @@ class FootballScene3D extends React.Component {
      const {s,u,places,position}=this.props,T=this.T,l=s.life;
      if(this.keyOf(s)!==this.key)this.build();
      const dt=Math.min(.09,(t-(this.last||t))/1000);this.last=t;const quality=u.graphics||"balanced";if(this.graphics!==quality){this.graphics=quality;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==="high"?1.65:quality==="low"?1:1.25));this.renderer.shadowMap.enabled=quality!=="low";if(this.sun){const size=quality==="high"?2048:1024;if(this.sun.shadow.mapSize.x!==size){this.sun.shadow.mapSize.set(size,size);if(this.sun.shadow.map){this.sun.shadow.map.dispose();this.sun.shadow.map=null;}}}this.width=0;}
-     const view=this.props.getView?.(),manual=this.props.getMotion?.(),m=metres(l.inside),target=new T.Vector3(manual?manual.x:position.x,0,manual?manual.y:position.y),d=this.player.position.distanceTo(target),physicalSpeed=manual?(manual.speed||0)*m:Math.min(4.8,d*m*5);
+     const view=this.props.getView?.(),manual=this.props.getMotion?.(),m=metres(l.inside),target=new T.Vector3(manual?manual.x:position.x,0,manual?manual.y:position.y),d=Math.hypot(this.player.position.x-target.x,this.player.position.z-target.z),physicalSpeed=manual?(manual.speed||0)*m:Math.min(4.8,d*m*5);
      const model=this.player.userData.model,oldPosition=this.player.position.clone(),oldYaw=model.rotation.y;
      if(manual){this.player.position.copy(target);if(physicalSpeed>.09){const want=Math.atan2(manual.vx,manual.vy),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y)),turnRate=physicalSpeed>2.8?12:9;model.rotation.y+=Math.sign(delta)*Math.min(Math.abs(delta),turnRate*dt); }}
      else if(d>.025/m){const dx=target.x-this.player.position.x,dz=target.z-this.player.position.z,want=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y));model.rotation.y+=delta*(1-Math.exp(-dt*17));this.player.position.lerp(target,1-Math.exp(-dt*13));}
