@@ -100,7 +100,11 @@ jobs:
                 if(!b||b.x<0||b.y<0||b.x+b.width>v.width+1||b.y+b.height>v.height+1)throw Error(label+' clipped: '+JSON.stringify(b));
               };
               await inside(page.locator('.fl-stick'),'Joystick');
+              // Place the isolated smoke-test save next to an actual usable door.
+              await page.evaluate(()=>{const key='football-life-test-v1',game=JSON.parse(localStorage.getItem(key));game.life.roomX=3;game.life.roomY=5;localStorage.setItem(key,JSON.stringify(game));});
+              await page.reload({waitUntil:'domcontentloaded'});
               await inside(page.locator('.context-actions'),'Nearby actions');
+              await inside(page.locator('.context-options button').filter({hasText:'Esci'}).first(),'Door action');
               await page.locator('.time-shortcut').tap();
               const first=page.locator('.sim-sheet .choice-option:not([disabled])').first();
               await first.tap();
@@ -116,6 +120,11 @@ jobs:
               await page.setViewportSize({width:844,height:390});
               await page.locator('#rotate-device').waitFor({state:'hidden',timeout:10000});
               await inside(page.locator('.fl-stick'),'Joystick after rotation');
+              await page.setViewportSize({width:667,height:320});
+              await page.locator('.activity-shortcut').tap();
+              await page.locator('.sim-sheet .choice-option:not([disabled])').first().tap();
+              await inside(page.locator('.sim-sheet .confirm-bar button'),'Confirm on compact landscape');
+              await page.getByRole('button',{name:'Chiudi azioni'}).tap();
               console.log('LANDSCAPE_ACTIONS_OK');
               console.log('3D city and home loaded; asset status:',await page.locator('.asset-status').innerText());
             }finally{await browser.close();}
