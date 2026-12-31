@@ -19,7 +19,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir -p public && cp index.html public/index.html
+      - name: Assemble web game and local assets
+        run: |
+          mkdir -p public
+          cp index.html public/index.html
+          cp -R assets public/assets
+          base=https://raw.githubusercontent.com/afraprg/revline/bb0160de9f7f69a4701146080eb53e7d7553c44c/client/assets
+          for path in kits/urban-facade.glb props/hydrant.glb props/bin.glb props/utility.glb surfaces/asphalt_02-albedo.webp surfaces/concrete_pavement-albedo.webp surfaces/rough_concrete-albedo.webp generated/environment/grass.webp vehicles/vanta-pulse.glb vehicles/rosso-classico.glb; do
+            mkdir -p "public/assets/visual/$(dirname "$path")"
+            if ! curl --fail --location --retry 2 --max-time 60 "$base/$path" -o "public/assets/visual/$path"; then
+              rm -f "public/assets/visual/$path"
+              echo "::warning::Optional visual asset missing: $path"
+            fi
+          done
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
