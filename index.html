@@ -653,7 +653,7 @@ function WorldPanel({app,s,u}){
 "use strict";
 const React=window.React, h=React.createElement;
 class FootballScene3D extends React.Component {
- constructor(props){super(props);this.state={status:"loading",detail:"",heroAsset:false,facadeAssets:0,carAssets:0};this.host={current:null};this.setHost=node=>{this.host.current=node;};this.dead=false;}
+ constructor(props){super(props);this.state={status:"loading",detail:"",heroAsset:false,youngHero:false,facadeAssets:0,carAssets:0};this.host={current:null};this.setHost=node=>{this.host.current=node;};this.dead=false;}
  componentDidMount(){this.dead=false;this.load();}
  async load(){
    try{
@@ -872,10 +872,16 @@ class FootballScene3D extends React.Component {
    const mix=new T.AnimationMixer(source),actions={};for(const name of ["idle","walk","jog","run"]){const clip=clips.find(c=>c.name===name);if(clip){const a=mix.clipAction(clip);a.setEffectiveWeight(name==="idle"?1:0);a.play();actions[name]=a;}}
    if(!actions.idle||!actions.walk)throw Error("Missing locomotion clips");
    const globals=new Map(targetBones.map(b=>[b,new T.Quaternion()])),temp=new T.Quaternion();
-   return {model,source,mix,actions,descriptors,globals,temp,weight:0,runWeight:0,jogWeight:0};
+   return {model,source,mix,actions,descriptors,globals,temp,weights:{idle:1,walk:0,jog:0,run:0},phase:0};
  }
  poseRig(d,walking,dt,speed=0){
-   const T=this.T;d.weight+=(Number(walking)-d.weight)*Math.min(1,dt*9);const run=d.actions.run?Math.max(0,Math.min(1,(speed-2.7)/1.5)):0,jog=d.actions.jog?Math.max(0,Math.min(1,(speed-1.6)/1.05))*(1-run):0;d.runWeight+=(run-d.runWeight)*Math.min(1,dt*8);d.jogWeight+=(jog-d.jogWeight)*Math.min(1,dt*8);const running=Math.min(1,d.runWeight),jogging=Math.min(1-running,d.jogWeight);d.actions.idle.setEffectiveWeight(1-d.weight);d.actions.walk.setEffectiveWeight(d.weight*(1-running-jogging));if(d.actions.jog)d.actions.jog.setEffectiveWeight(d.weight*jogging);if(d.actions.run)d.actions.run.setEffectiveWeight(d.weight*running);d.actions.walk.setEffectiveTimeScale(speed>0?Math.max(.5,Math.min(1.45,speed/1.5)):1);d.mix.update(dt);d.source.updateMatrixWorld(true);
+   const target=locomotionWeights(speed,walking),blend=1-Math.exp(-dt*9);let total=0;
+   if(!d.actions.run){target.jog+=target.run;target.run=0;}if(!d.actions.jog){target.walk+=target.jog;target.jog=0;}
+   for(const name of ["idle","walk","jog","run"]){d.weights[name]+=(target[name]-d.weights[name])*blend;total+=d.weights[name];}
+   for(const [name,action] of Object.entries(d.actions)){action.setEffectiveWeight(d.weights[name]/Math.max(.001,total));const ref=name==="walk"?1.5:name==="jog"?2.5:name==="run"?4.4:0;action.setEffectiveTimeScale(ref?Math.max(.28,Math.min(1.55,speed/ref)):1);}
+   // Blend at a shared gait phase so transitions do not restart with the opposite foot.
+   const movingWeight=1-d.weights.idle;if(movingWeight>.015){const cadence=Math.max(.35,Math.min(2.3,.65+speed*.28));d.phase=(d.phase+dt*cadence)%1;for(const name of ["walk","jog","run"]){const action=d.actions[name];if(action){action.time=d.phase*action.getClip().duration;action.setEffectiveTimeScale(0);}}}
+   d.mix.update(dt);d.source.updateMatrixWorld(true);
    for(const item of d.descriptors){
      const world=d.globals.get(item.b),parent=item.parent?d.globals.get(item.parent):null;
      if(item.b.name.toLowerCase()==="root"){item.b.quaternion.copy(item.local);world.copy(item.local);continue;}
@@ -888,9 +894,12 @@ class FootballScene3D extends React.Component {
    try{
      if(this.dead||this.scene!==scene)return;
      // Keep asynchronous results separate until the complete model can be displayed.
-     const p=lib[key];const result=await this.parseDetail(lib.loader,p);model=result.scene;
-     const motion=await this.parseDetail(lib.loader,lib.animations);source=motion.scene;
-     albedo=await this.detailTexture(p.albedo,true);normal=await this.detailTexture(p.normal,false);
+     const p=lib[key];let result;
+     if(key==="youngHero"){
+       const id="characters/m-young-caucasian",loadTexture=async(path,color)=>{const tex=await this.visualFile(path,url=>new this.T.TextureLoader().loadAsync(url));tex.flipY=false;tex.colorSpace=color?this.T.SRGBColorSpace:this.T.NoColorSpace;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());return tex;};
+       [result,albedo,normal]=await Promise.all([this.visualFile(id+".glb",url=>lib.loader.loadAsync(url)),loadTexture(id+".webp",true),loadTexture(id+"_n.webp",false)]);
+     }else{result=await this.parseDetail(lib.loader,p);albedo=await this.detailTexture(p.albedo,true);normal=await this.detailTexture(p.normal,false);}
+     model=result.scene;const motion=await this.parseDetail(lib.loader,lib.animations);source=motion.scene;
      if(this.dead||this.scene!==scene)return;
      const T=this.T;material=new T.MeshStandardMaterial({map:albedo,normalMap:normal,normalScale:new T.Vector2(.7,.7),roughness:.86,metalness:0,alphaTest:.5,side:T.DoubleSide});
      const lods=[],oldMaterials=new Set();model.traverse(o=>{if(o.isMesh){if(o.material)oldMaterials.add(o.material);o.material=material;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;lods.push(o);}});
@@ -899,7 +908,7 @@ class FootballScene3D extends React.Component {
      const driver=this.createRigDriver(model,source,motion.animations);
      model.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(model),raw=bb.max.y-bb.min.y;if(raw>0){const target=g.userData.personHeight/g.userData.metres/g.userData.model.scale.y;model.scale.setScalar(target/raw);model.position.y=-bb.min.y*target/raw;}else model.scale.setScalar(.42);const original=g.userData.model.children.slice();
      g.userData.model.add(model);for(const o of original)o.visible=false;
-     g.userData.detail={model,driver,lods,original,failed:false};if(g.userData.hero){this.applyHeroClothing(g,model);this.setState({heroAsset:true});}
+     g.userData.detail={model,driver,lods,original,failed:false};if(g.userData.hero){if(key==="youngHero")this.applyHeroClothing(g,model);this.setState({heroAsset:true,youngHero:key==="youngHero"});}
      for(const o of lods){o.visible=o.name===(g.userData.hero?"lod0":"lod1");if(g.userData.npcTarget){o.userData.target=g.userData.npcTarget;this.hits.push(o);}}
      attached=true;
    }catch(e){if(!this.dead&&this.scene===scene)console.warn("Football Life optional model",key,e);}
@@ -908,13 +917,13 @@ class FootballScene3D extends React.Component {
  async loadRealPeople(){
    const scene=this.scene,people=this.people,npcs=this.props.s.npcs;
    try{const lib=await this.detailLibrary();if(this.dead||this.scene!==scene)return;
-     await this.attachDetailed(this.player,lib,"coach",scene);if(this.dead||this.scene!==scene)return;
+     await this.attachDetailed(this.player,lib,"youngHero",scene);if(this.dead||this.scene!==scene)return;if(!this.player.userData.detail)await this.attachDetailed(this.player,lib,"coach",scene);if(this.dead||this.scene!==scene)return;
      for(const key of ["coach","mum"]){const i=npcs.findIndex(n=>n.id===key);if(i<0)continue;const g=people[i];g.userData.npcTarget={kind:"npc",id:key};await this.attachDetailed(g,lib,key,scene);if(this.dead||this.scene!==scene)return;}
    }catch(e){if(!this.dead&&this.scene===scene)console.warn("Football Life: original models retained",e);}
  }
  animateDetailed(g,walking,dt,quality,distance,speed=0){
    const d=g.userData.detail;if(!d||d.failed)return false;
-   try{const distanceM=distance*(g.userData.metres||1),level=quality==="low"||distanceM>18?"lod2":g.userData.hero||quality==="high"&&distanceM<8?"lod0":"lod1";for(const o of d.lods)o.visible=o.name===level;
+   try{const distanceM=distance*(g.userData.metres||1),level=g.userData.hero?"lod0":quality==="low"||distanceM>18?"lod2":quality==="high"&&distanceM<8?"lod0":"lod1";for(const o of d.lods)o.visible=o.name===level;
      this.poseRig(d.driver,walking,dt, speed);g.userData.model.position.y=g.userData.baseY||0;return true;
    }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;if(g.userData.hero)this.setState({heroAsset:false});return false;}
  }
@@ -942,7 +951,7 @@ class FootballScene3D extends React.Component {
  }
  keyOf(s){return (s.life.inside?"in:"+s.location+":"+s.life.furniture.join(","):"out")+":"+(s.life.car?.id||"")+":"+(s.life.car?.color||"")+":"+s.npcs.length+":"+JSON.stringify(s.life.style);}
  build(){
-   this.disposeScene();this.setState({heroAsset:false,facadeAssets:0,carAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();
+   this.disposeScene();this.setState({heroAsset:false,youngHero:false,facadeAssets:0,carAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();
    this.scene=new T.Scene();this.buildReflection();this.scene.background=new T.Color(l.inside?"#d5e0d5":"#a8c9d2");if(!l.inside){this.scene.fog=new T.Fog("#bfd8e4",13,38);this.buildSky();}
    this.ambient=new T.HemisphereLight("#fff3de","#a2a493",1.45);this.scene.add(this.ambient);
    this.sun=new T.DirectionalLight("#fff1da",2.0);this.sun.position.set(-7,13,9);this.scene.add(this.sun);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const span=l.inside?5:1.25;Object.assign(this.sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.03,far:35});this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=l.inside?.008:.0015;this.sun.shadow.radius=3;this.sun.shadow.camera.updateProjectionMatrix();
@@ -967,9 +976,20 @@ class FootballScene3D extends React.Component {
 
 
  applyHeroClothing(g,model){
-   // Temporary rigged human; preserve the saved outfit values for the future custom mesh.
-   // The imported atlas combines skin and clothes, so no whole-body recoloring.
-   model.userData.footballLifeOutfit=this.props.s.life.style;
+   const T=this.T,st=this.props.s.life.style,colors={top:new T.Color(styleItem("shirts",st.equipped.shirts)[3]),bottom:new T.Color(styleItem("pants",st.equipped.pants)[3]),hair:new T.Color(styleItem("hair",st.hair)[3]),shoes:new T.Color(styleItem("shoes",st.equipped.shoes)[3])};
+   // The source mesh provides packed material masks (not ordinary vertex colors).
+   // Keep the original albedo detail and tint only the relevant garment regions.
+   const mats=new Set();let masked=0;
+   model.traverse(o=>{if(!o.isMesh)return;const attr=o.geometry.getAttribute("color"),pos=o.geometry.getAttribute("position");if(!attr||attr.itemSize<4)return;
+     const masks=new Float32Array(attr.count*4);for(let i=0;i<attr.count;i++){masks[i*4]=attr.getX(i);masks[i*4+1]=attr.getY(i);masks[i*4+2]=attr.getZ(i);masks[i*4+3]=attr.getW(i);}
+     o.geometry.setAttribute("flMask",new T.BufferAttribute(masks,4));const shoeMask=new Float32Array(pos.count);for(let i=0;i<pos.count;i++)shoeMask[i]=pos.getY(i)<.16&&masks[i*4+1]<.1&&masks[i*4+2]<.1&&masks[i*4+3]<.1?1:0;o.geometry.setAttribute("flShoe",new T.BufferAttribute(shoeMask,1));mats.add(o.material);masked++;
+   });if(!masked)return;
+   for(const mat of mats){mat.vertexColors=false;mat.roughness=.83;mat.onBeforeCompile=shader=>{
+     shader.uniforms.flTop={value:colors.top};shader.uniforms.flBottom={value:colors.bottom};shader.uniforms.flHair={value:colors.hair};shader.uniforms.flShoes={value:colors.shoes};
+     shader.vertexShader="attribute vec4 flMask; attribute float flShoe; varying vec4 vFlMask; varying float vFlShoe;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvFlMask=flMask;vFlShoe=flShoe;");
+     shader.fragmentShader="uniform vec3 flTop; uniform vec3 flBottom; uniform vec3 flHair; uniform vec3 flShoes; varying vec4 vFlMask; varying float vFlShoe;\n"+shader.fragmentShader.replace("#include <map_fragment>","#include <map_fragment>\nfloat flLum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)); float flCloth=smoothstep(0.15,0.4,vFlMask.b); vec3 flTint=mix(flBottom,flTop,smoothstep(0.55,0.85,vFlMask.b)); vec3 flShaded=flTint*(0.48+flLum*1.25); diffuseColor.rgb=mix(diffuseColor.rgb,flShaded,flCloth*0.88); diffuseColor.rgb=mix(diffuseColor.rgb,flHair*(0.62+flLum),vFlMask.a*0.65); diffuseColor.rgb=mix(diffuseColor.rgb,flShoes*(0.6+flLum),vFlShoe*0.78);").replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=clamp(vFlMask.r,0.18,0.95);");
+   };mat.customProgramCacheKey=()=>"football-life-outfit-v18";mat.needsUpdate=true;}
+   model.userData.footballLifeOutfit=st;
  }
  async visualLoader(){
    const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js"),import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/meshopt_decoder.module.js")]);await MeshoptDecoder.ready;return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -1121,15 +1141,15 @@ class FootballScene3D extends React.Component {
      const {s,u,places,position}=this.props,T=this.T,l=s.life;
      if(this.keyOf(s)!==this.key)this.build();
      const dt=Math.min(.09,(t-(this.last||t))/1000);this.last=t;const quality=u.graphics||"balanced";if(this.graphics!==quality){this.graphics=quality;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==="high"?1.65:quality==="low"?1:1.25));this.renderer.shadowMap.enabled=quality!=="low";if(this.sun){const size=quality==="high"?2048:1024;if(this.sun.shadow.mapSize.x!==size){this.sun.shadow.mapSize.set(size,size);if(this.sun.shadow.map){this.sun.shadow.map.dispose();this.sun.shadow.map=null;}}}this.width=0;}
-     const view=this.props.getView?.(),manual=this.props.getMotion?.(),m=metres(l.inside),target=new T.Vector3(manual?manual.x:position.x,0,manual?manual.y:position.y),d=this.player.position.distanceTo(target),physicalSpeed=(manual?.speed||0)*m;
+     const view=this.props.getView?.(),manual=this.props.getMotion?.(),m=metres(l.inside),target=new T.Vector3(manual?manual.x:position.x,0,manual?manual.y:position.y),d=this.player.position.distanceTo(target),physicalSpeed=manual?(manual.speed||0)*m:Math.min(4.8,d*m*5);
      const model=this.player.userData.model;
-     if(manual){this.player.position.copy(target);if(physicalSpeed>.12){const want=Math.atan2(manual.vx,manual.vy),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y));model.rotation.y+=delta*(1-Math.exp(-dt*17));}}
+     if(manual){this.player.position.copy(target);if(physicalSpeed>.09){const want=Math.atan2(manual.vx,manual.vy),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y)),turnRate=physicalSpeed>2.8?12:9;model.rotation.y+=Math.sign(delta)*Math.min(Math.abs(delta),turnRate*dt); }}
      else if(d>.025/m){const dx=target.x-this.player.position.x,dz=target.z-this.player.position.z,want=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(want-model.rotation.y),Math.cos(want-model.rotation.y));model.rotation.y+=delta*(1-Math.exp(-dt*17));this.player.position.lerp(target,1-Math.exp(-dt*13));}
      else this.player.position.copy(target);
-     const moving=manual?physicalSpeed>.12:d>.08/m,strength=manual?Math.min(1.42,.24+physicalSpeed*.26):1;
+     const moving=physicalSpeed>.08,strength=Math.min(1.42,.24+physicalSpeed*.26);
      if(view){view.heading=Math.PI-model.rotation.y;if((view.recenter||(!view.active&&!this.drag&&t>view.manualUntil&&moving===false))){const delta=Math.atan2(Math.sin(view.heading-view.yaw),Math.cos(view.heading-view.yaw));view.yaw+=delta*(1-Math.exp(-dt*3.4));if(Math.abs(delta)<.012)view.recenter=false;}}
      if(!this.animateDetailed(this.player,moving,dt,quality,0,physicalSpeed))this.animatePerson(this.player,moving,t,strength,dt,physicalSpeed);
-     if(this.player.userData.marker){this.player.userData.marker.rotation.y=t*.002;this.player.userData.marker.position.y=(2.0+Math.sin(t*.005)*.06)/m;}
+     if(this.player.userData.marker){this.player.userData.marker.visible=false;}
      const first=u.cameraMode==="first"&&!(u.mapView==="full"&&!l.inside),third=u.cameraMode==="third"&&!(u.mapView==="full"&&!l.inside);this.player.visible=!first&&(l.travel!=="vehicle"||l.inside);this.carActor.visible=!first&&l.travel==="vehicle"&&!l.inside;this.carActor.position.copy(this.player.position);this.carActor.rotation.y=this.player.userData.model.rotation.y;
      this.parked.visible=!!l.car&&!l.inside&&l.travel==="walk";if(this.parked.visible)this.parked.position.set(l.car.x+.16,0,l.car.y+.14);
      for(const [i,n] of s.npcs.entries()){
@@ -1153,7 +1173,7 @@ class FootballScene3D extends React.Component {
        this.camera.aspect=aspect;this.camera.fov=Math.max(46,Math.min(82,68/Math.sqrt(zoom)));this.camera.updateProjectionMatrix();
      }else if(third){
        this.camera=this.eyeCamera;const yaw=view?.yaw??Math.PI,pitch=view?.pitch??.20;
-       const pos=this.focus,dist=(l.inside?3.0:3.7)/m/Math.sqrt(zoom),base=(l.travel==="vehicle"&&!l.inside?1.05:1.16)/m;
+       const pos=this.focus,dist=(l.inside?3.0:3.55+Math.min(.5,physicalSpeed*.10))/m/Math.sqrt(zoom),base=(l.travel==="vehicle"&&!l.inside?1.05:1.20)/m;
        const fx=Math.sin(yaw),fz=-Math.cos(yaw),back=dist*Math.cos(pitch),raise=dist*Math.sin(pitch)+.26/m;
        const anchor=new T.Vector3(pos.x,base,pos.z),desired=new T.Vector3(pos.x-fx*back,base+raise,pos.z-fz*back);
        let clip=this.clipThirdCamera(anchor,desired,l,places,this.props.objects);if(!l.inside&&clip.distanceTo(anchor)<1.2/m){const raised=desired.clone();raised.y+=1.3/m;const alternative=this.clipThirdCamera(anchor,raised,l,places,this.props.objects);if(alternative.distanceTo(anchor)>clip.distanceTo(anchor))clip=alternative;}
@@ -1172,7 +1192,7 @@ class FootballScene3D extends React.Component {
  }
  render(){
    return h("div",{className:"three-wrap"},
-     h("div",{className:"three-host",ref:this.setHost,style:{display:this.state.status==="error"?"none":"block"}}),h("div",{className:"asset-status",title:"Risorse grafiche effettivamente caricate"},(this.state.heroAsset?"Personaggio 3D":"Modello base")+" · "+(this.state.facadeAssets?this.state.facadeAssets+" elementi reali":"Facciate base")+(this.state.carAssets?" · "+this.state.carAssets+" auto 3D":"")),
+     h("div",{className:"three-host",ref:this.setHost,style:{display:this.state.status==="error"?"none":"block"}}),h("div",{className:"asset-status",title:"Risorse grafiche effettivamente caricate"},(this.state.youngHero?"Avatar giovane 3D":this.state.heroAsset?"Personaggio 3D":"Modello base")+" · "+(this.state.facadeAssets?this.state.facadeAssets+" elementi reali":"Facciate base")+(this.state.carAssets?" · "+this.state.carAssets+" auto 3D":"")),
      this.state.status==="loading"&&h("div",{className:"scene-message"},"Caricamento della città 3D…"),
      this.state.status==="error"&&h("div",{className:"fallback-view"},h("p",{className:"scene-message"},"Grafica 3D non disponibile. Visuale 2.5D attiva. "+this.state.detail),this.props.fallback));
  }
@@ -1334,11 +1354,12 @@ function objectFoot(o){return ({door:[0,0],car:[.46,1.10],bed:[.44,.52],fridge:[
 function objectHeight(o){return ({door:2.1,bed:.60,fridge:1.8,sofa:1.0,table:.76,desk:1.08,tv:1.4,car:1.48,shelf:1.8,counter:1.1}[o.kind]||1.0)/IN_M;}
 function analogWorldVector(x,y,yaw=Math.PI){const m=Math.min(1,Math.hypot(x,y));if(m<.13)return {x:0,y:0,m:0};const xx=Math.cos(yaw)*x-Math.sin(yaw)*y,yy=Math.sin(yaw)*x+Math.cos(yaw)*y,len=Math.hypot(xx,yy)||1;return {x:xx/len,y:yy/len,m:(m-.13)/.87};}
 function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1,pad=.27/metres(inside);if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;if(inside)return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+pad&&Math.abs(y-o.y)<d+pad;});if(venueCollision(places,x,y,pad))return true;if(s.life.travel!=="vehicle"){for(const c of parkedStreetCars(places))if(Math.abs(x-c.x)<.047+pad&&Math.abs(y-c.y)<.109+pad)return true;if(s.life.car&&Math.abs(x-s.life.car.x-.16)<.047+pad&&Math.abs(y-s.life.car.y-.14)<.109+pad)return true;}return false;}
+function locomotionWeights(speed,walking=true){const v=walking?Math.max(0,speed):0,cl=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=cl(x);return x*x*(3-2*x);},moving=smooth(v/.55),jog=smooth((v-1.6)/1.1),run=smooth((v-2.85)/1.55);return {idle:1-moving,walk:moving*(1-jog)*(1-run),jog:moving*jog*(1-run),run:moving*run};}
 function advanceMotion(p,input,dt,blocked,vehicle=false,inside=false){
  const v=analogWorldVector(input.x,input.y,input.yaw),intensity=v.m,maximum=vehicle?12:1.65+3.15*Math.max(0,(intensity-.70)/.30),speed=intensity*maximum/metres(inside);
- const blend=1-Math.exp(-dt*(intensity>0?13:19));
+ const blend=1-Math.exp(-dt*(intensity>0?10:17));
  let vx=p.vx+(v.x*speed-p.vx)*blend,vy=p.vy+(v.y*speed-p.vy)*blend,x=p.x,y=p.y;
- if(Math.abs(vx)<.008)vx=0;if(Math.abs(vy)<.008)vy=0;
+ const epsilon=.018/metres(inside);if(Math.abs(vx)<epsilon)vx=0;if(Math.abs(vy)<epsilon)vy=0;
  const nx=x+vx*dt,ny=y+vy*dt;
  if(!blocked(nx,y))x=nx;else vx=0;
  if(!blocked(x,ny))y=ny;else vy=0;
@@ -1567,7 +1588,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.17"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.18"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
