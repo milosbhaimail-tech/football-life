@@ -925,7 +925,7 @@ class FootballScene3D extends React.Component {
    const d=g.userData.detail;if(!d||d.failed)return false;
    try{const distanceM=distance*(g.userData.metres||1),level=g.userData.hero?"lod0":quality==="low"||distanceM>18?"lod2":quality==="high"&&distanceM<8?"lod0":"lod1";for(const o of d.lods)o.visible=o.name===level;
      this.poseRig(d.driver,walking,dt, speed);g.userData.model.position.y=g.userData.baseY||0;return true;
-   }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;if(g.userData.hero)this.setState({heroAsset:false});return false;}
+   }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;if(g.userData.hero)this.setState({heroAsset:false,youngHero:false});return false;}
  }
 
  animatePerson(g,walk,t,strength=1,dt=.033,speed=0){
@@ -1158,7 +1158,7 @@ class FootballScene3D extends React.Component {
        let x,z;{const point=npcPoint(s,n,i,places);if(!point)continue;x=point.x;z=point.y;}
        const np=new T.Vector3(x,0,z),dist=g.position.distanceTo(np);
        if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
-       g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,dist>.02&&!this.snapNPC,dt,quality,g.position.distanceTo(this.player.position)))this.animatePerson(g,dist>.02&&!this.snapNPC,t+i*95,.74);
+       const walkingNpc=dist>.02&&!this.snapNPC,npcSpeed=walkingNpc?Math.min(1.7,dist*m*4):0;g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,walkingNpc,dt,quality,g.position.distanceTo(this.player.position),npcSpeed))this.animatePerson(g,walkingNpc,t+i*95,.74,dt,npcSpeed);
      }this.snapNPC=false;
      const full=u.mapView==="full"&&!l.inside;for(const slot of this.vehicleSlots){const v=slot.g.userData.realVehicle;if(!v)continue;const dist=slot.g.position.distanceTo(this.player.position)*metres(l.inside);v.high.visible=quality!=="low"&&dist<30;v.far.visible=!v.high.visible;}for(const b of this.blocks){const dist=Math.hypot(b.x-position.x,b.z-position.y);b.g.visible=b.grass?quality!=="low"&&dist<(quality==="high"?12:9):full||dist<(quality==="low"?8:quality==="high"?17:12);if(b.g.visible)for(const child of b.g.children)if(child.userData.worldLabel)child.visible=full||dist<4.2;}const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
      this.focus.lerp(center,1-Math.exp(-dt*(third?14:8)));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
