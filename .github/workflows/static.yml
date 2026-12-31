@@ -38,7 +38,7 @@ jobs:
           mkdir -p public/assets/visual/furniture
           cd public/assets/visual/furniture
           base=https://raw.githubusercontent.com/laanlabs/openPlan3D/4cd0f5b09fe4c169a088b5c4ca09ec378337052b/static/models
-          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer; do
+          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer bookcaseClosedDoors; do
             curl --fail --location --retry 2 --max-time 40 "$base/$name.glb" -o "$name.glb" || rm -f "$name.glb"
           done
           cat > SHA256SUMS <<'EOF'
@@ -49,6 +49,7 @@ jobs:
             50fe1b5b588edf15bfa9cc880f71a02a4fda6036350b24733d0ef4de5cc5e908  lampRoundFloor.glb
             2b9c022feb47be857b2c4fdc29f36522766ba9b70c578c31d7c05d71b4377d15  plantSmall1.glb
             e3dfd2e120af3d4d29b66509e317452cd15bd3f57ac8945575462c582adc6de8  cabinetBedDrawer.glb
+            ff33f535acdb1825c0e958a293642b39665adcae0b1317b650e83d2bb687f4e2  bookcaseClosedDoors.glb
           EOF
           # Missing or corrupt optional models retain the authored in-game fallback.
           while read -r hash file; do
@@ -65,3 +66,42 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Browser smoke test (3D city and home)
+        continue-on-error: true
+        run: |
+          npm install --prefix "$RUNNER_TEMP/fl-browser" playwright@1.55.0
+          "$RUNNER_TEMP/fl-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory public > /tmp/football-life-http.log 2>&1 &
+          export FL_PLAYWRIGHT="$RUNNER_TEMP/fl-browser/node_modules/playwright"
+          mkdir -p visual-check
+          node <<'JS'
+          const {chromium}=require(process.env.FL_PLAYWRIGHT);
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              const page=await browser.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1});
+              page.on('pageerror',e=>console.error('PAGE ERROR:',e.message));
+              page.on('console',m=>{if(m.type()==='error')console.error('BROWSER:',m.text());});
+              await page.goto('http://127.0.0.1:8765/?test=1&v=0.29',{waitUntil:'domcontentloaded',timeout:60000});
+              await page.locator('.three-host canvas').waitFor({state:'visible',timeout:90000});
+              await page.waitForTimeout(3000);
+              if(await page.locator('.fallback-view').count())throw Error('City 3D fell back');
+              await page.screenshot({path:'visual-check/city.png'});
+              await page.getByRole('button',{name:'TEST',exact:true}).click();
+              await page.getByRole('button',{name:'Entra nella nuova casa',exact:true}).click();
+              await page.waitForTimeout(5000);
+              if(await page.locator('.fallback-view').count())throw Error('Home 3D fell back');
+              await page.locator('.three-host canvas').waitFor({state:'visible',timeout:30000});
+              await page.screenshot({path:'visual-check/home.png'});
+              console.log('3D city and home loaded; asset status:',await page.locator('.asset-status').innerText());
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1);});
+          JS
+      - name: Save browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-check
+          path: visual-check/
+          if-no-files-found: ignore
