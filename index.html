@@ -850,7 +850,7 @@ class FootballScene3D extends React.Component {
    root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const k of ["map","normalMap","roughnessMap"])if(m[k])ts.add(m[k]);}});
    gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());
  }
- createRigDriver(model,source,clips){
+ createRigDriver(model,source,clips,uprightRunner=false){
    const T=this.T,sourceNodes=new Map(),rest=[];
    source.traverse(o=>{sourceNodes.set(o.name.toLowerCase(),o);rest.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]);});
    source.updateMatrixWorld(true);model.updateMatrixWorld(true);
@@ -881,14 +881,29 @@ class FootballScene3D extends React.Component {
      if(pelvis.parent){pelvis.parent.getWorldQuaternion(q).invert();displacement.applyQuaternion(q);}
      pelvis.position.copy(hipRest).add(displacement);model.updateMatrixWorld(true);
    };
-   const baked=[],natural={},phaseOffset={},feet=[byName.get("ball_l"),byName.get("ball_r")];
+   const torso=byName.get("spine_01"),neck=byName.get("neck_01")||byName.get("neck")||byName.get("head"),head=byName.get("head");
+   const headRest=head?head.getWorldQuaternion(new T.Quaternion()):null;
+   const straighten=(maxDegrees,headDegrees)=>{
+     if(!torso||!neck)return null;
+     model.updateMatrixWorld(true);
+     const origin=torso.getWorldPosition(new T.Vector3()),end=neck.getWorldPosition(new T.Vector3()),axis=end.sub(origin),horizontal=Math.hypot(axis.x,axis.z);
+     if(axis.y<=.00001||horizontal<.000001)return null;
+     const limit=uprightLimit(horizontal,axis.y,maxDegrees),before=Math.atan2(horizontal,axis.y)*180/Math.PI;
+     if(horizontal>limit){const desired=new T.Vector3(axis.x*limit/horizontal,axis.y,axis.z*limit/horizontal);this.aimBone(torso,axis.clone(),desired);}
+     if(head&&headRest){const world=head.getWorldQuaternion(new T.Quaternion()),relative=world.clone().multiply(headRest.clone().invert()),up=new T.Vector3(0,1,0).applyQuaternion(relative),h=Math.hypot(up.x,up.z),max=uprightLimit(h,up.y,headDegrees);
+       if(up.y>0&&h>max&&h>.000001){const desired=new T.Vector3(up.x*max/h,up.y,up.z*max/h);this.aimBone(head,up,desired);}}
+     const corrected=neck.getWorldPosition(new T.Vector3()).sub(torso.getWorldPosition(new T.Vector3()));return [before,Math.atan2(Math.hypot(corrected.x,corrected.z),corrected.y)*180/Math.PI];
+   };
+   const baked=[],natural={},phaseOffset={},posture={},feet=[byName.get("ball_l"),byName.get("ball_r")];
    for(const name of ["idle","walk","jog","run"]){
      const clip=clips.find(c=>c.name===name);if(!clip)continue;resetSource();resetTarget();const action=srcMixer.clipAction(clip);action.reset().setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();
-     const frames=Math.max(2,Math.round(clip.duration*30)+1),times=new Float32Array(frames),rot=bones.map(()=>new Float32Array(frames*4)),hip=new Float32Array(frames*3),samples=[];
+     const frames=Math.max(2,Math.round(clip.duration*30)+1),times=new Float32Array(frames),rot=bones.map(()=>new Float32Array(frames*4)),hip=new Float32Array(frames*3),samples=[],angles=[];
      for(let i=0;i<frames;i++){const t=Math.min(clip.duration,i/30);times[i]=t;resetSource();action.paused=false;action.enabled=true;srcMixer.setTime(t);source.updateMatrixWorld(true);retarget();
+       if(uprightRunner&&(name==="run"||name==="jog")){const angle=straighten(name==="run"?6:4,3);if(angle)angles.push(angle);}
        bones.forEach((v,j)=>v.b.quaternion.toArray(rot[j],i*4));pelvis.position.toArray(hip,i*3);
        samples.push(feet.map(f=>f?f.getWorldPosition(new T.Vector3()):new T.Vector3()));
      }
+     if(angles.length)posture[name]={frames:angles.length,beforeMax:Math.max(...angles.map(a=>a[0])),afterMax:Math.max(...angles.map(a=>a[1]))};
      srcMixer.stopAllAction();srcMixer.uncacheAction(clip);resetSource();
      const tracks=bones.map((v,j)=>new T.QuaternionKeyframeTrack(v.b.name+".quaternion",times,rot[j]));tracks.push(new T.VectorKeyframeTrack(pelvis.name+".position",times,hip));baked.push(new T.AnimationClip(name,clip.duration,tracks));
      if(name!=="idle"){
@@ -899,7 +914,7 @@ class FootballScene3D extends React.Component {
    }
    resetTarget();const mix=new T.AnimationMixer(model),actions={};for(const clip of baked){const a=mix.clipAction(clip);a.setEffectiveWeight(clip.name==="idle"?1:0);a.play();actions[clip.name]=a;}
    if(!actions.idle||!actions.walk)throw Error("Missing locomotion clips");
-   return {model,source,mix,actions,natural,phaseOffset,weights:{idle:1,walk:0,jog:0,run:0},phase:0,stature:hipHeight,diagnostics:{natural,phaseOffset}};
+   return {model,source,mix,actions,natural,phaseOffset,weights:{idle:1,walk:0,jog:0,run:0},phase:0,stature:hipHeight,diagnostics:{natural,phaseOffset,posture}};
  }
  poseRig(d,walking,dt,speed=0,distance=0){
    const target=locomotionWeights(speed,walking),blend=1-Math.exp(-dt*8.5);if(!d.actions.run){target.jog+=target.run;target.run=0;}if(!d.actions.jog){target.walk+=target.jog;target.jog=0;}
@@ -925,7 +940,7 @@ class FootballScene3D extends React.Component {
      const lods=[],oldMaterials=new Set();model.traverse(o=>{if(o.isMesh){if(o.material)oldMaterials.add(o.material);o.material=material;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;lods.push(o);}});
      oldMaterials.forEach(m=>m.dispose());
      if(lods.length!==3)throw Error("Missing model LODs");
-     const driver=this.createRigDriver(model,source,motion.animations);
+     const driver=this.createRigDriver(model,source,motion.animations,!!g.userData.hero);
      model.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(model),raw=bb.max.y-bb.min.y;if(raw>0){const target=g.userData.personHeight/g.userData.metres/g.userData.model.scale.y;model.scale.setScalar(target/raw);model.position.y=-bb.min.y*target/raw;}else model.scale.setScalar(.42);const original=g.userData.model.children.slice();
      g.userData.model.add(model);for(const o of original)o.visible=false;
      g.userData.detail={model,driver,lods,original,failed:false};if(g.userData.hero){try{this.prepareFeet(g);console.info("Football Life gait calibration",driver.diagnostics);}catch(e){console.warn('Football Life foot grounding unavailable',e);}}if(g.userData.hero){if(key==="youngHero")this.applyHeroClothing(g,model);this.setState({heroAsset:true,youngHero:key==="youngHero"});}
@@ -985,7 +1000,7 @@ class FootballScene3D extends React.Component {
  animatePerson(g,walk,t,strength=1,dt=.033,speed=0){
    const a=g.userData.anim||(g.userData.anim={phase:0,blend:0});const want=walk?strength:0;a.blend+=(want-a.blend)*(1-Math.exp(-dt*12));a.phase+=dt*(speed>2.1?15:10.5);const wave=Math.sin(a.phase),stride=a.blend,run=Math.max(0,Math.min(1,(speed-1.8)/2.3));
    for(const k of g.userData.limbs){const phase=wave*k.sign;k.leg.rotation.x=phase*(.48+.18*run)*stride;k.knee.rotation.x=Math.max(0,-phase)*(.65+.25*run)*stride;k.arm.rotation.x=-phase*(.32+.23*run)*stride;k.elbow.rotation.x=-.12-run*.65-Math.max(0,phase)*.18*stride;}
-   g.userData.model.position.y=(g.userData.baseY||0)+(Math.abs(wave)*.03*stride+Math.sin(t*.002)*.004*(1-Math.min(1,stride)))/(g.userData.metres||1);g.userData.model.rotation.x=.09*run;
+   g.userData.model.position.y=(g.userData.baseY||0)+(Math.abs(wave)*.03*stride+Math.sin(t*.002)*.004*(1-Math.min(1,stride)))/(g.userData.metres||1);g.userData.model.rotation.x=(g.userData.hero?.025:.09)*run;
  }
 
  vehicle(color,target,inside=false){
@@ -1409,6 +1424,7 @@ function objectFoot(o){return ({door:[0,0],car:[.46,1.10],bed:[.44,.52],fridge:[
 function objectHeight(o){return ({door:2.1,bed:.60,fridge:1.8,sofa:1.0,table:.76,desk:1.08,tv:1.4,car:1.48,shelf:1.8,counter:1.1}[o.kind]||1.0)/IN_M;}
 function analogWorldVector(x,y,yaw=Math.PI){const m=Math.min(1,Math.hypot(x,y));if(m<.13)return {x:0,y:0,m:0};const xx=Math.cos(yaw)*x-Math.sin(yaw)*y,yy=Math.sin(yaw)*x+Math.cos(yaw)*y,len=Math.hypot(xx,yy)||1;return {x:xx/len,y:yy/len,m:(m-.13)/.87};}
 function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=inside?6:WORLD_W-1,maxY=inside?5:WORLD_H-1,pad=.27/metres(inside);if(x<-.28||y<-.28||x>maxX+.28||y>maxY+.28)return true;if(inside)return objects.some(o=>{const [w,d]=objectFoot(o);return o.kind!=="door"&&Math.abs(x-o.x)<w+pad&&Math.abs(y-o.y)<d+pad;});if(venueCollision(places,x,y,pad))return true;if(s.life.travel!=="vehicle"){for(const c of parkedStreetCars(places))if(Math.abs(x-c.x)<.047+pad&&Math.abs(y-c.y)<.109+pad)return true;if(s.life.car&&Math.abs(x-s.life.car.x-.16)<.047+pad&&Math.abs(y-s.life.car.y-.14)<.109+pad)return true;}return false;}
+function uprightLimit(horizontal,vertical,maxDegrees){const y=Math.max(.000001,vertical),angle=Math.max(0,maxDegrees)*Math.PI/180;return Math.min(Math.max(0,horizontal),y*Math.tan(angle));}
 function locomotionWeights(speed,walking=true){const v=walking?Math.max(0,speed):0,cl=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=cl(x);return x*x*(3-2*x);},moving=smooth(v/.55),jog=smooth((v-1.6)/1.1),run=smooth((v-2.85)/1.55);return {idle:1-moving,walk:moving*(1-jog)*(1-run),jog:moving*jog*(1-run),run:moving*run};}
 function strideCycle(speed){const v=Math.max(0,speed),t=Math.max(0,Math.min(1,(v-1.6)/1.2)),r=Math.max(0,Math.min(1,(v-2.8)/1.6));return (.68+(.55*t)+(.48*r)+Math.min(1,v/1.6)*.52);}
 function groundHeight(x,z,inside){if(inside)return 0;const road=ROAD_X.some(q=>Math.abs(x-q)<.175)||ROAD_Y.some(q=>Math.abs(z-q)<.175),curb=ROAD_X.some(q=>Math.abs(Math.abs(x-q)-.2225)<.0475)||ROAD_Y.some(q=>Math.abs(Math.abs(z-q)-.2225)<.0475);return curb?.007:road?.0035:0;}
@@ -1645,7 +1661,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.20"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.21"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
