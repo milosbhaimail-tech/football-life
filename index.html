@@ -87,6 +87,8 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .asset-status{position:absolute;bottom:2px;left:8px;z-index:1;color:#e5eee3;font-size:9px;letter-spacing:.01em;background:#14271fc0;border-radius:4px;padding:2px 6px;pointer-events:none}
 
 .asset-credits{position:fixed;right:7px;bottom:2px;z-index:4;font-size:9px;color:#c5d3c7;background:#13271fd9;padding:2px 6px;border-radius:4px;text-decoration:none}
+
+.context-actions{width:min(270px,44vw);max-height:34vh;display:flex;flex-direction:column;gap:6px;pointer-events:auto;background:#13261fed;border:1px solid #d6efc644;border-radius:14px;padding:8px;box-shadow:0 6px 26px #0005;backdrop-filter:blur(12px);touch-action:pan-y}.context-heading{display:flex;gap:7px;align-items:center;text-align:left}.context-heading strong{font-size:13px;color:#eaf6df;display:block;line-height:1.2}.context-heading small{font-size:10px;color:#b1c6b7;display:block}.context-indicator{width:7px;height:7px;border-radius:50%;background:#c1ef85;box-shadow:0 0 10px #b9ef7266;flex-shrink:0}.context-targets{display:flex;gap:4px;overflow-x:auto;flex-shrink:0}.soft-theme .context-targets button{padding:4px 7px;font-size:10px;white-space:nowrap;min-height:26px}.soft-theme .context-targets button.selected{background:#b9ef72;color:#142710}.context-options{overflow-y:auto;min-height:0;display:grid;gap:4px}.soft-theme .sim-actionbuttons .context-options button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border-radius:9px;padding:7px 9px;width:100%;min-height:35px;font-size:12px;background:#d4edbd;color:#203522;box-shadow:none;line-height:1.15}.context-options button small{font-size:9px;color:#476044}.context-options button:disabled{opacity:.52}.soft-theme .sim-bottom .sim-actionbuttons{align-self:flex-end;justify-items:end}.soft-theme .sim-actionbuttons .context-options button:hover:not(:disabled){background:#e2f5cd;color:#152812}@media(max-width:600px){.context-actions{width:min(235px,45vw);max-height:31vh;padding:6px}.context-heading strong{font-size:12px}.soft-theme .sim-actionbuttons .context-options button{font-size:11px;padding:6px;min-height:33px}.context-options button small{font-size:9px}.context-heading small{font-size:9px}}
 </style></head><body><div id="boot-help" style="max-width:640px;margin:32px auto;padding:24px;background:#fff;color:#15232c;border-radius:12px;font-family:Arial,sans-serif;line-height:1.55"><h1 style="font-size:25px;margin-bottom:12px">Football Life — Le origini</h1><p id="boot-message">Il gioco si sta avviando. Se questa schermata resta visibile, il visualizzatore non sta eseguendo JavaScript.</p><p style="margin-top:12px">Apri il file <strong>Football-Life-avvio.html</strong> in un vero browser (Chrome, Edge o Firefox su PC), non nell'anteprima di ChatGPT, File o di un archivio ZIP.</p><noscript><p style="margin-top:12px;font-weight:bold">JavaScript è disattivato: il gioco non può avviarsi in questa anteprima.</p></noscript><p id="boot-error" style="margin-top:12px;overflow-wrap:anywhere"></p></div><div id="root"></div><script>(function(){window.addEventListener('error',function(e){var box=document.getElementById('boot-help');if(box){box.style.display='block';document.getElementById('boot-message').textContent='Il gioco ha incontrato un errore durante l’avvio.';document.getElementById('boot-error').textContent=e.message||'Errore JavaScript';}});setTimeout(function(){var box=document.getElementById('boot-help');if(box&&box.style.display!=='none'){if(!document.getElementById('boot-error').textContent)document.getElementById('boot-message').textContent='Avvio non completato. Ricarica il sito in Safari.';}},3000);})();</script><script>/*
  React v16.0.0
  react.production.min.js
@@ -993,12 +995,11 @@ class FootballScene3D extends React.Component {
  addStreetDetail(places){
    const T=this.T,M=OUT_M,colors=["#b7b9b5","#334859","#a27d67","#69756e","#b1a58d"];
    // Parking bays along a selection of roads; keep the road centre open.
-   for(let i=0;i<ROAD_X.length;i++){const x=ROAD_X[i]+.115,z=1.3+(i*3.71)%(WORLD_H-3);if(ROAD_Y.some(y=>Math.abs(y-z)<.45)||venueCollision(places,x,z,.13))continue;
-     const g=this.vehicle(colors[i%colors.length],null);g.position.set(x,0,z);g.rotation.y=i%2?Math.PI:0;this.blocks.push({g,x,z});this.vehicleSlots.push({g,kind:i%4===0?"rosso-classico":"vanta-pulse",color:colors[i%colors.length],inside:false});
+   for(const c of parkedStreetCars(places)){const x=c.x,z=c.y,target={kind:"streetcar",id:c.id};const g=this.vehicle(c.color,target);g.position.set(x,0,z);g.rotation.y=c.angle;this.blocks.push({g,x,z});this.vehicleSlots.push({g,kind:c.kind,color:c.color,target,inside:false});
      const m=this.metricGroup(this.scene,x,z);for(const k of [-1,1])this.box(m,0,.045,k*2.7,2.1,.02,.10,"#e6e5dc");this.box(m,-1.05,.045,0,.10,.02,5.4,"#e6e5dc");
    }
    for(const p of places){const t=p.type||p.id;if(!solidVenue(p)||p.landmark)continue;const a=dimensions(p),g=this.metricGroup(this.scene,p.x,p.y),front=a.cz+a.depth/2;
-     this.box(g,0,.035,front+2.55,1.45,.07,4.7,"#bdb5a7",null,"stone");
+     this.box(g,0,.035,front+2.55,1.45,.07,4.7,"#bdb5a7",null,"stone");for(const k of [-1,1])this.box(g,k*.80,.045,front+2.55,.14,.09,4.7,"#a39c8b",null,"stone");
      const residential=["home","villa","apartment"].includes(t);
      if(residential){for(const k of [-1,1]){for(let j=0;j<4;j++){const bx=k*(a.w*.36+j*.22),bz=front+1.6;this.ellipsoid(g,bx,.37,bz,.33,.41,.30,j%2?"#718b55":"#567747");}this.box(g,k*(a.w*.38),.13,front+1.55,1.75,.26,.88,"#aaa18b",null,"stone");}this.box(g,-a.w*.34,.02,front+3.3,2.7,.04,4.5,"#b8b2a5",null,"stone");}
      else{for(const k of [-1,1]){this.cyl(g,k*a.w*.40,.30,front+1.7,.32,.6,"#a39986");this.ellipsoid(g,k*a.w*.40,.77,front+1.7,.48,.54,.42,"#648351");}}
@@ -1034,12 +1035,12 @@ class FootballScene3D extends React.Component {
    this.box(g,0,.06,a.cz,w+.6,.12,d+.6,"#bbb3a4",target,"stone");
    const body=this.box(g,0,H/2,a.cz,w,H,d,p.color||"#c7b49e",target,zone==="sud"&&(p.x+p.y)%3===0?"brick":"plaster");body.castShadow=true;
    this.box(g,0,.22,a.cz,w+.08,.44,d+.08,"#9f9b8c",target,"stone");
-   if(a.roof>1){const T=this.T,sh=new T.Shape();sh.moveTo(-(w+.55)/2,0);sh.lineTo(0,a.roof);sh.lineTo((w+.55)/2,0);sh.closePath();const geo=new T.ExtrudeGeometry(sh,{depth:d+.55,bevelEnabled:false});geo.translate(0,H,a.cz-(d+.55)/2);geo.computeVertexNormals();this.shape(g,geo,"#98624b",0,0,0,target,"roof").castShadow=true;this.box(g,-w*.22,H+a.roof*.65,a.cz-.6,.48,1.3,.48,"#937863",target,"brick");}
-   else{this.box(g,0,H+a.roof/2,a.cz,w+.26,a.roof,d+.26,trim,target,"stone");this.box(g,0,H+.31,a.cz,w-.65,.10,d-.65,"#797e78",target,"stone");}
+   if(a.roof>1){this.box(g,0,H-.035,a.cz,w+.66,.14,d+.65,"#a89b86",target,"wood");const T=this.T,sh=new T.Shape();sh.moveTo(-(w+.55)/2,0);sh.lineTo(0,a.roof);sh.lineTo((w+.55)/2,0);sh.closePath();const geo=new T.ExtrudeGeometry(sh,{depth:d+.55,bevelEnabled:false});geo.translate(0,H,a.cz-(d+.55)/2);geo.computeVertexNormals();this.shape(g,geo,"#98624b",0,0,0,target,"roof").castShadow=true;this.box(g,-w*.22,H+a.roof*.65,a.cz-.6,.48,1.3,.48,"#937863",target,"brick");}
+   else{this.box(g,0,H+a.roof/2,a.cz,w+.26,a.roof,d+.26,trim,target,"stone");this.box(g,0,H+.31,a.cz,w-.65,.10,d-.65,"#797e78",target,"stone");for(const k of [-1,1])this.box(g,k*(w/2-.07),H+.47,a.cz,.14,.24,d-.3,trim,target,"stone");}
    const dw=retail?1.35:.96,dh=a.door,doorStart=g.children.length;this.box(g,0,dh/2,f+.027,dw+.20,dh+.12,.075,trim,target,"stone");this.box(g,0,dh/2,f+.071,dw,dh,.06,retail?"#3b5866":"#625343",target,retail?"glass":"wood");
    if(!retail){for(const y of [.51,1.45])this.box(g,0,y,f+.112,dw*.68,.66,.025,"#786955",target,"wood");this.ball(g,dw*.32,1.03,f+.15,.037,"#bcac7c",target);}else{this.box(g,0,dh/2,f+.11,.055,dh,.035,"#c9c4b5",target,"metal");this.box(g,0,.98,f+.15,dw*.65,.06,.05,"#b2b8b2",target,"metal");}
    this.facadeSlots.push({parent:g,x:0,y:0,z:f+.09,w:dw,h:dh,angle:0,key:retail?"door_centered_large_01":"door_centered_small_02",target,old:g.children.slice(doorStart)});
-   this.box(g,0,.09,f+.35,dw+.6,.18,.70,"#c9c0ab",target,"stone");
+   this.box(g,0,.075,f+.35,dw+.6,.15,.70,"#c9c0ab",target,"stone");this.box(g,0,.15,f+.14,dw+.30,.06,.32,"#b5ac99",target,"stone");if(res){for(const k of [-1,1]){this.box(g,k*(dw/2+.24),2.19,f+.13,.13,.24,.14,"#3e4c49",target,"metal");this.box(g,k*(dw/2+.24),2.19,f+.22,.09,.16,.05,"#f1e4ba",target,"glass");}}
    const win=(x,y,z,ww,hh,angle=0)=>{const q=new this.T.Group();q.position.set(x,y,z);q.rotation.y=angle;g.add(q);this.facadeSlots.push({parent:g,x,y:y-hh/2,z:z+.015,w:ww+.12,h:hh+.13,angle,key:ww>1.8?"window_centered_large_01":"window_centered_small_01",target,old:[q]});this.box(q,0,0,0,ww+.16,hh+.14,.12,trim,target,"stone");this.box(q,0,0,.077,ww,hh,.045,"#48677a",target,"glass");this.box(q,0,0,.11,.045,hh,.045,"#eee9d9",target);this.box(q,0,0,.11,ww,.05,.045,"#eee9d9",target);this.box(q,0,-hh/2-.055,.12,ww+.23,.09,.19,trim,target,"stone");if(res&&zone==="sud")for(const k of [-1,1])this.box(q,k*(ww/2+.24),0,.10,.39,hh,.07,"#697d6a",target,"wood");};
    for(const k of [-1,1])win(k*w*.28,1.55,f+.025,retail?Math.min(2.5,w*.25):1.15,retail?1.75:1.35);if(!res)this.facadeSign(g,p.name,0,2.77,f+.14,w*.78,.42,target);
    if(["restaurant","cafe"].includes(t)){for(let i=0;i<8;i++){const aw=this.box(g,(i-3.5)*w*.103,2.52,f+.56,w*.103,.10,1.05,i%2?"#eee1c7":"#9d5e51",target,"fabric");aw.rotation.x=.22;}}
@@ -1132,7 +1133,7 @@ class FootballScene3D extends React.Component {
      for(const [i,n] of s.npcs.entries()){
        const g=this.people[i],q=places.find(a=>a.id===n.location);if(!g)continue;
        g.visible=l.inside?n.location===s.location:!!q&&q.id!=="street";if(g.visible&&!l.inside&&q&&Math.hypot(q.x-position.x,q.y-position.y)>14&&u.mapView!=='full')g.visible=false;if(!g.visible)continue;
-       let x,z;if(l.inside){const pos=[[2,2],[4,3],[2,4],[5,4],[1,4],[6,4],[2,3],[4,4],[0,4],[6,3]];[x,z]=pos[i%pos.length];}else{x=q.x+(i%3-1)*.055;z=q.y+.055+(i%2)*.045;}
+       let x,z;{const point=npcPoint(s,n,i,places);if(!point)continue;x=point.x;z=point.y;}
        const np=new T.Vector3(x,0,z),dist=g.position.distanceTo(np);
        if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
        g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,dist>.02&&!this.snapNPC,dt,quality,g.position.distanceTo(this.player.position)))this.animatePerson(g,dist>.02&&!this.snapNPC,t+i*95,.74);
@@ -1360,9 +1361,57 @@ function DistrictMap({app,s,u}){
  h('div',{className:'district-results'},...visible.map(q=>h('button',{key:q.id,disabled:s.life.inside||u.match,onClick:()=>go(q)},h('span',null,h('b',null,q.name),h('small',null,districtName(q.district))),h('span',null,Math.abs(q.x-p.x)+Math.abs(q.y-p.y),' passi →'))),visible.length===0&&h('p',{className:'muted'},'Nessun luogo trovato.')));
 }
 
+
+function parkedStreetCars(places){
+ const colors=["#b7b9b5","#334859","#a27d67","#69756e","#b1a58d"],out=[];
+ for(let i=0;i<ROAD_X.length;i++){const x=ROAD_X[i]+.115,y=1.3+(i*3.71)%(WORLD_H-3);if(ROAD_Y.some(q=>Math.abs(q-y)<.45)||venueCollision(places,x,y,.13))continue;out.push({id:"streetcar:"+i,x,y,color:colors[i%colors.length],kind:i%4===0?"rosso-classico":"vanta-pulse",angle:i%2?Math.PI:0});}return out;
+}
+function npcPoint(s,n,i,places){
+ if(s.life.inside){if(n.location!==s.location)return null;const p=[[2,2],[4,3],[2,4],[5,4],[1,4],[6,4],[2,3],[4,4],[0,4],[6,3]][i%10];return {x:p[0],y:p[1]};}
+ const q=places.find(p=>p.id===n.location&&p.id!=="street");return q?{x:q.x+(i%3-1)*.055,y:q.y+.055+(i%2)*.045}:null;
+}
+function proximityTargets(s,pos,places,objects,previous){
+ const l=s.life,m=metres(l.inside),out=[],distance=(x,y)=>Math.hypot(pos.x-x,pos.y-y)*m;
+ const add=(t,d,range)=>{if(d<=range+(previous===t.key ? .65 : 0))out.push({...t,d,range});};
+ if(l.inside){for(const o of objects){const [w,h]=objectFoot(o),d=Math.hypot(Math.max(0,Math.abs(pos.x-o.x)-w),Math.max(0,Math.abs(pos.y-o.y)-h))*m;add({key:"object:"+o.id,kind:"object",id:o.id,label:o.label,actions:o.actions},d,1.35);}}
+ else if(l.travel!=="vehicle"){
+  for(const p of places){if(p.id==="street")continue;const t=p.type||p.id,solid=solidVenue(p),x=p.x,y=solid?p.y-1.3/OUT_M:p.y;let d=distance(x,y);if(!solid&&t==="pitch"){const a=p.landmark==="largePitch"?[30,20]:[20,12.5];d=Math.hypot(Math.max(0,Math.abs(pos.x-x)*m-a[0]),Math.max(0,Math.abs(pos.y-y)*m-a[1]));}else if(!solid){d=Math.max(0,d-3);}add({key:"place:"+p.id,kind:"place",id:p.id,label:p.name},d,solid?2.8:2.5);}
+  if(l.car){const d=distance(l.car.x+.16,l.car.y+.14);add({key:"car",kind:"car",label:"Il tuo veicolo"},Math.max(0,d-1),2.1);}
+  for(const c of parkedStreetCars(places))add({key:c.id,kind:"streetcar",id:c.id,label:c.kind==="rosso-classico"?"Coupé parcheggiata":"Auto parcheggiata"},Math.max(0,distance(c.x,c.y)-1),1.8);
+ }else add({key:"driving",kind:"driving",label:"Il tuo veicolo"},0,1);
+ if(l.travel!=="vehicle")s.npcs.forEach((n,i)=>{const p=npcPoint(s,n,i,places);if(p)add({key:"npc:"+n.id,kind:"npc",id:n.id,label:n.name},distance(p.x,p.y),2.4);});
+ return out.sort((a,b)=>(a.d-(a.key===previous ? .35 : 0))-(b.d-(b.key===previous ? .35 : 0)));
+}
+function contextGame(s,t,places){
+ if(!t||s.life.inside)return s;
+ let p=t.kind==="place"?places.find(p=>p.id===t.id):t.kind==="npc"?places.find(p=>p.id===s.npcs.find(n=>n.id===t.id)?.location):t.kind==="car"&&s.life.car?{x:s.life.car.x,y:s.life.car.y,id:places.find(p=>p.x===s.life.car.x&&p.y===s.life.car.y)?.id||"street"}:null;
+ if(!p)return s;
+ return {...s,location:p.id,worldX:p.x,worldY:p.y};
+}
+function proximityOptions(s,t,places){
+ if(!t)return [];
+ if(t.kind==="streetcar")return [{id:"inspectCar",label:"Osserva l’auto",detail:"Veicolo di un altro abitante",hours:0,cost:0},{id:"lockedCar",label:"Sali a bordo",detail:"Veicolo privato",disabled:"Non è il tuo veicolo",hours:0,cost:0}];
+ let q=contextGame(s,t,places),options=worldOptions(q,"activity");
+ if(t.kind==="npc")return options.filter(o=>o.id.endsWith(":"+t.id));
+ if(t.kind==="object")return options.filter(o=>t.actions.includes(o.id)||(t.id==="training"&&o.id==="train"));
+ if(t.kind==="car")return options.filter(o=>o.id==="ride");
+ if(t.kind==="driving")return options.filter(o=>o.id==="parkVehicle");
+ if(t.kind==="place")return options.filter(o=>o.id!=="wait"&&o.id!=="eatBag"&&!/^(talk|hang|date|break|ride|parkVehicle):?/.test(o.id));
+ return [];
+}
+function ContextActions({app,s,u}){
+ const h=react_1.default.createElement,targets=u.nearby||[],selected=targets.find(t=>t.key===u.nearbySelected)||targets[0];if(!selected||u.sheet||u.cityMap||u.match||u.walking)return null;
+ const options=proximityOptions(s,selected,engine_ts_1.places),npc=selected.kind==="npc"?s.npcs.find(n=>n.id===selected.id):null;
+ return h("aside",{className:"context-actions","aria-label":"Azioni disponibili nelle vicinanze"},
+ h("div",{className:"context-heading"},h("span",{className:"context-indicator"}),h("div",null,h("strong",null,selected.label),h("small",null,npc?npc.role+" · "+relationship(s,npc):selected.kind==="place"?"Luogo vicino":selected.kind==="object"?"Oggetto vicino":"Veicolo"))),
+ targets.length>1&&h("div",{className:"context-targets"},targets.slice(0,5).map(t=>h("button",{key:t.key,className:t.key===selected.key?"selected":"",onClick:()=>app.ui({nearbySelected:t.key})},t.label))),
+ h("div",{className:"context-options"},options.length?options.map(o=>h("button",{key:o.id,disabled:!!o.disabled,onClick:()=>app.chooseNearby(selected.key,o.id),title:o.disabled||o.detail},h("span",null,o.label),h("small",null,o.disabled||o.detail))):h("small",null,"Nessuna azione disponibile")),
+ );
+}
+
 function SimWorld({app,s,u}){
  const h=react_1.default.createElement,l=s.life,current=engine_ts_1.places.find(p=>p.id===s.location),mode=u.mode==='time'?'time':'activity';
- const all=worldOptions(s,mode),ctx=u.context;
+ const ctx=u.context,all=ctx?.nearby&&mode==='activity'?proximityOptions(s,ctx.nearby,engine_ts_1.places):worldOptions(s,mode);
  const opts=mode==='activity'&&ctx?.actions?all.filter(o=>ctx.actions.includes(o.id)):mode==='activity'&&ctx?.npc?all.filter(o=>o.id.endsWith(':'+ctx.npc)):all;
  const choice=opts.find(o=>o.id===u.choice),busy=u.match||u.walking,first=u.cameraMode==='first'&&!(u.mapView==='full'&&!l.inside),third=u.cameraMode==='third'&&!(u.mapView==='full'&&!l.inside);
  const open=(mode,context=null)=>{app.stopWalk();app.ui({sheet:true,mode,choice:'',context});};
@@ -1374,14 +1423,14 @@ function SimWorld({app,s,u}){
  const clock=h('div',{className:'soft-clock'},h('div',null,h('small',null,'Giorno '+s.day+' · '+districtName(district(s))),h('b',null,clockLabel(s))),h('div',{className:'clock-controls'},...[['pause','Ⅱ','Pausa'],['normal','▶','Tempo normale'],['fast','»','Tempo veloce']].map(([speed,t,label])=>h('button',{key:speed,disabled:u.match,'aria-label':label,'aria-pressed':u.timeSpeed===speed,className:u.timeSpeed===speed?'selected':'',onClick:()=>app.ui({timeSpeed:speed})},t)),h('button',{onClick:()=>open('time'),'aria-label':'Avanza ore o giorni'},'⋯')));
  const agenda=h('div',{className:'soft-agenda'},h('strong',null,districtName(district(s))),h('small',null,s.day%7===0?'⚽  Oggi: partita '+stage(s):'⚽  Partita tra '+(7-s.day%7)+' giorni'),h('small',null,'17:00  Allenamento (consigliato)'),h('small',null,'20:00  Cena (consigliata)'));
  const camera=h('div',{className:'sim-camera'},h('div',{className:'iso-mode-label'},'3ª PERSONA'),h('button',{onClick:()=>app.centerView(),'aria-label':'Ricentra la telecamera',title:'Ricentra telecamera'},'◎'),h('button',{className:'quality-button',onClick:()=>app.ui({graphics:u.graphics==='low'?'balanced':u.graphics==='balanced'?'high':'low'}),'aria-label':'Cambia qualità grafica'},u.graphics==='high'?'HD':u.graphics==='low'?'ECO':'STD'),h('button',{onClick:()=>app.ui({camZoom:Math.min(1.9,(u.camZoom||1)+.2)}),'aria-label':'Ingrandisci'},'+'),h('button',{onClick:()=>app.ui({camZoom:Math.max(.7,(u.camZoom||1)-.2)}),'aria-label':'Riduci'},'−'),h('button',{onClick:()=>{app.stopWalk();app.ui({cityMap:true,mapView:'close'});},'aria-label':'Mappa città'},'▧'));
- const controls=h('div',{className:'sim-bottom'},h('div',{className:'soft-player'},h('div',{className:'soft-avatar'},s.name.slice(0,1).toUpperCase()),h('div',null,h('b',null,s.name+' · '+engine_ts_1.age(s)),h('small',null,s.club.name+' · '+stage(s)))),h(FootballJoystick,{disabled:u.match||u.sheet||u.cityMap,onVector:app.setAnalog}),h('div',{className:'sim-actionbuttons'},busy?h('button',{onClick:()=>app.stopWalk(),disabled:u.match},'Ferma'):h('button',{className:'primary',disabled:u.match,onClick:()=>open('activity')},'Interagisci'),h('button',{disabled:u.match,onClick:()=>open('time')},'Avanza tempo')));
+ const controls=h('div',{className:'sim-bottom'},h('div',{className:'soft-player'},h('div',{className:'soft-avatar'},s.name.slice(0,1).toUpperCase()),h('div',null,h('b',null,s.name+' · '+engine_ts_1.age(s)),h('small',null,s.club.name+' · '+stage(s)))),h(FootballJoystick,{disabled:u.match||u.sheet||u.cityMap,onVector:app.setAnalog}),h('div',{className:'sim-actionbuttons'},busy?h('button',{onClick:()=>app.stopWalk(),disabled:u.match},'Ferma'):h(ContextActions,{app,s,u}),h('button',{disabled:u.match,onClick:()=>open('time')},'Avanza tempo')));
  const objective=h('div',{className:'soft-objectives'},h('strong',null,'◎ Obiettivi'),h('small',null,(s.energy>=70?'✓':'□')+' Energia almeno 70%'),h('small',null,(s.skill>=50?'✓':'□')+' Tecnica 50/100 · '+s.skill),h('small',null,(s.matches>0?'✓':'□')+' Gioca una partita'));
- const hint=h('div',{className:'sim-hint'},u.walking?'In movimento…':'Levetta: muoviti · Trascina lo schermo: guarda intorno');
+ const hint=h('div',{className:'sim-hint'},u.walking?'In movimento…':'Avvicinati a persone, porte e oggetti per vedere le azioni');
  let sheet=null;
  if(u.sheet){
   const npc=ctx?.npc?s.npcs.find(n=>n.id===ctx.npc):null;
   const heading=h('div',{className:'sectionhead'},h('div',null,h('p',{className:'eyebrow'},mode==='time'?'CALENDARIO':'COSA VUOI FARE?'),h('h3',null,ctx?.label||current.name),npc&&h('small',null,relationship(s,npc)+' · Fiducia '+npc.trust+'%')),h('button',{onClick:()=>app.ui({sheet:false,choice:'',context:null})},'✕'));
-  const tabs=h('div',{className:'mode-tabs'},h('button',{className:mode==='activity'?'selected':'',onClick:()=>app.ui({mode:'activity',choice:'',context:null})},'Attività'),h('button',{className:mode==='time'?'selected':'',onClick:()=>app.ui({mode:'time',choice:'',context:null})},'Tempo'));
+  const tabs=ctx?.nearby?null:h('div',{className:'mode-tabs'},h('button',{className:mode==='activity'?'selected':'',onClick:()=>app.ui({mode:'activity',choice:'',context:null})},'Attività'),h('button',{className:mode==='time'?'selected':'',onClick:()=>app.ui({mode:'time',choice:'',context:null})},'Tempo'));
   const rows=h('div',{className:'choice-list'},opts.map(o=>h('button',{key:o.id,className:'choice-option'+(u.choice===o.id?' chosen':''),disabled:busy||!!o.disabled,'aria-pressed':u.choice===o.id,onClick:()=>app.ui({choice:o.id})},h('span',{className:'choice-dot'},u.choice===o.id?'●':'○'),h('span',null,h('b',null,o.label),h('small',null,(o.hours?o.hours+' h · ':'')+(o.disabled||o.detail))))));
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
@@ -1401,7 +1450,7 @@ function Meter({ label, value }) { return react_1.default.createElement("div", {
 class App extends react_1.default.Component {
     constructor() {
         super(...arguments);
-        this.state = { game: restore(), ui: { tab: 'Mondo', name: 'Andrea', country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, search: '', shots: [], phase: 0, match: false, notice: '', walking:false, choice:'', mode:'activity',mapView:'close',destination:'',sheet:false,context:null,cityMap:false,cityFilter:'all',citySearch:'',camAngle:0,camZoom:1,cameraMode:'third',lookYaw:0,lookPitch:.16,timeSpeed:'pause',graphics:(()=>{try{const q=localStorage.getItem("football-life-graphics");return ["low","balanced","high"].includes(q)?q:"balanced";}catch{return "balanced";}})(),style:(()=>{try{return localStorage.getItem('football-life-ui')||'immersive'}catch{return 'immersive'}})() } };
+        this.state = { game: restore(), ui: { tab: 'Mondo', name: 'Andrea', country: 'Italia', clubId: clubs_ts_1.seedClubs.find(c => c.name === 'Novara').id, search: '', shots: [], phase: 0, match: false, notice: '', walking:false, choice:'', mode:'activity',mapView:'close',destination:'',sheet:false,context:null,nearby:[],nearbySelected:null,cityMap:false,cityFilter:'all',citySearch:'',camAngle:0,camZoom:1,cameraMode:'third',lookYaw:0,lookPitch:.16,timeSpeed:'pause',graphics:(()=>{try{const q=localStorage.getItem("football-life-graphics");return ["low","balanced","high"].includes(q)?q:"balanced";}catch{return "balanced";}})(),style:(()=>{try{return localStorage.getItem('football-life-ui')||'immersive'}catch{return 'immersive'}})() } };
         this.ui = (p) => {if(p.tab&&p.tab!=='Mondo')p={...p,cityMap:false};if((p.tab&&p.tab!=='Mondo')||p.sheet||p.cityMap||p.match||p.style==='classic')this.setAnalog?.(0,0);if(p.graphics){try{localStorage.setItem("football-life-graphics",p.graphics)}catch{}}if(p.style){try{localStorage.setItem('football-life-ui',p.style)}catch{}}this.setState(({ui})=>({ui:{...ui,...p}}));};
         this.view={yaw:0,pitch:.16,heading:0,manualUntil:0,active:false,recenter:false};
         this.getView=()=>this.view;
@@ -1409,7 +1458,7 @@ class App extends react_1.default.Component {
         this.centerView=()=>{this.view.manualUntil=0;this.view.recenter=true;};
         this.tickClock=()=>{const {game:s,ui:u}=this.state;if(!s||u.tab!=='Mondo'||u.match||u.walking||u.sheet||u.cityMap||u.timeSpeed==='pause'||u.style==='classic')return;const n=engine_ts_1.clone(s);n.life.minute+=u.timeSpeed==='fast'?30:5;while(n.life.minute>=60){n.life.minute-=60;engine_ts_1.advance(n,1);}this.commit(n);};
         this.stopWalk=()=>{window.clearInterval(this.walkTimer);this.walkTimer=null;if(this.state.ui.walking)this.ui({walking:false});};
-        this.showContext=(context)=>{this.ui({walking:false,sheet:true,mode:'activity',choice:'',context:context||null});};
+        this.showContext=(context)=>{this.ui({walking:false,sheet:false,mode:'activity',choice:'',context:null});this.refreshNearby();};
         this.walkPath=(inside,x,y,context)=>{
           this.resetAnalog();const s=this.state.game;if(!s||this.state.ui.match||s.life.inside!==inside)return;
           this.stopWalk();const p=inside?roomPosition(s):worldPosition(s),path=routeGrid(s,inside,p,{x,y});
@@ -1444,11 +1493,19 @@ class App extends react_1.default.Component {
           if(gy!==grid.y){const q=step(next,0,gy-grid.y);if(q===next){pose.y=previous.y;pose.vy=0;gy=grid.y;}else next=q;}
           m.pose=pose;m.grid={x:gx,y:gy};if(next!==s)this.commit(next);
         };
-        this.motionLoop=t=>{const dt=Math.min(.05,Math.max(0,(t-(this.motionLast||t))/1000));this.motionLast=t;this.updateMotion(dt);this.motionFrame=requestAnimationFrame(this.motionLoop);};
+        this.motionLoop=t=>{const dt=Math.min(.05,Math.max(0,(t-(this.motionLast||t))/1000));this.motionLast=t;this.updateMotion(dt);if(!this.nearbyLast||t-this.nearbyLast>125){this.nearbyLast=t;this.refreshNearby();}this.motionFrame=requestAnimationFrame(this.motionLoop);};
+        
+        this.getNearby=()=>{const {game:s,ui:u}=this.state;if(!s||u.tab!=="Mondo"||u.style==="classic"||u.match||u.cityMap||u.walking)return [];const p=this.motion?.pose||(s.life.inside?roomPosition(s):worldPosition(s));return proximityTargets(s,p,engine_ts_1.places,s.life.inside?roomLayout(s):[],u.nearbySelected);};
+        this.refreshNearby=()=>{const u=this.state.ui;if(u.sheet)return;const next=this.getNearby(),key=next.map(t=>t.key).join("|"),old=(u.nearby||[]).map(t=>t.key).join("|");if(key!==old)this.ui({nearby:next,nearbySelected:next.some(t=>t.key===u.nearbySelected)?u.nearbySelected:next[0]?.key||null});};
+        this.chooseNearby=(key,id)=>{const s=this.state.game,u=this.state.ui;if(!s||u.sheet||u.match||u.cityMap)return;const t=this.getNearby().find(t=>t.key===key),o=t&&proximityOptions(s,t,engine_ts_1.places).find(o=>o.id===id);if(!o||o.disabled)return;
+          if(id==="inspectCar"){this.ui({notice:"Auto privata: puoi acquistare un veicolo personale in concessionaria."});return;}
+          if(["enter","exit","ride","parkVehicle"].includes(id)){const q=contextGame(s,t,engine_ts_1.places),n=performWorld(q,id);if(n!==q){this.stopWalk();this.resetAnalog();this.commit(n);this.ui({nearby:[],nearbySelected:null,notice:"",sheet:false,context:null});}return;}
+          this.stopWalk();this.ui({sheet:true,mode:"activity",choice:id,context:{label:t.label,nearby:t}});
+        };
         this.directWorldStep=(dx,dy)=>{const s=this.state.game,u=this.state.ui;if(!s||u.tab!=='Mondo'||u.match||u.sheet||Math.abs(dx)+Math.abs(dy)!==1)return false;this.stopWalk();const p=s.life.inside?roomPosition(s):worldPosition(s);const next=(s.life.inside?roomStep:walkStep)(s,dx,dy);if(next===s)return false;this.commit(next);return true;};
         this.stepWorld=(dx,dy)=>{const s=this.state.game;if(!s||this.state.ui.match)return;this.stopWalk();const p=s.life.inside?roomPosition(s):worldPosition(s);this.walkPath(s.life.inside,p.x+dx,p.y+dy,null);};
         this.tapWorld=t=>{
-          const s=this.state.game;if(!s||!t||this.state.ui.match)return;const inside=s.life.inside;
+          const s=this.state.game;if(!s||!t||this.state.ui.match)return;const inside=s.life.inside;const key=t.kind==='car'?'car':t.kind==='streetcar'?t.id:t.kind+':'+t.id;const near=this.getNearby().find(q=>q.key===key);if(near){this.ui({nearbySelected:near.key});return;}if(t.kind==='streetcar')return;
           if(t.kind==='place'&&!inside){const p=engine_ts_1.places.find(q=>q.id===t.id);if(p)this.walkTo(p.x,p.y,{label:p.name});}
           else if(t.kind==='object'&&inside){const o=roomLayout(s).find(q=>q.id===t.id),p=o&&objectRoute(s,o);if(p)this.walkPath(true,p.x,p.y,{label:o.label,actions:o.actions});}
           else if(t.kind==='npc'){const n=s.npcs.find(n=>n.id===t.id),p=n&&engine_ts_1.places.find(q=>q.id===n.location);if(n&&inside&&n.location===s.location){this.stopWalk();this.showContext({label:n.name,npc:n.id});}else if(n&&p&&!inside&&p.id!=='street')this.walkTo(p.x,p.y,{label:n.name,npc:n.id});}
@@ -1456,8 +1513,8 @@ class App extends react_1.default.Component {
         };
         this.confirmWorld=()=>{
           const {game:s,ui:u}=this.state;if(!s||u.match||u.walking||!u.choice)return;
-          const o=worldOptions(s,u.mode==='time'?'time':'activity').find(o=>o.id===u.choice);if(!o||o.disabled)return;
-          this.ui({choice:'',sheet:false,context:null,timeSpeed:'pause',...(o.id==='enter'||o.id==='exit'?{lookYaw:0,lookPitch:-.11,mapView:'close'}:{})});if(o.id==='match'){this.startMatch();return;}const n=performWorld(s,o.id);if(n!==s)this.commit(n);
+          const target=u.context?.nearby;if(target&&!this.getNearby().some(t=>t.key===target.key)){this.ui({sheet:false,context:null,choice:''});return;}const q=target?contextGame(s,target,engine_ts_1.places):s;const o=(target?proximityOptions(s,target,engine_ts_1.places):worldOptions(s,u.mode==='time'?'time':'activity')).find(o=>o.id===u.choice);if(!o||o.disabled)return;
+          this.ui({choice:'',sheet:false,context:null,timeSpeed:'pause',...(o.id==='enter'||o.id==='exit'?{lookYaw:0,lookPitch:-.11,mapView:'close'}:{})});if(o.id==='match'){if(q!==s)this.commit(q);this.startMatch();return;}const n=performWorld(q,o.id);if(n!==q){this.resetAnalog();this.commit(n);}
         };
         this.keyWorld=e=>{if(!this.state.game||this.state.ui.tab!=='Mondo'||this.state.ui.match||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.target.isContentEditable)return;const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();this.stepWorld(...d);}};
         this.commit = (game) => { game=ensureLife(game);const old=this.state.game;if(old&&old.name===game.name&&old.day<=game.day&&game.cash!==old.cash){const last=game.log[0]||'Attività';game.life.ledger=[{day:game.day,delta:game.cash-old.cash,label:last.replace(/^.*? — /,'')},...game.life.ledger].slice(0,40);}try {
@@ -1508,7 +1565,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.16"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.17"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
