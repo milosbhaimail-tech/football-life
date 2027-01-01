@@ -1088,7 +1088,7 @@ class FootballScene3D extends React.Component {
  }
  keyOf(s){return (s.life.inside?"in:"+s.location+":"+s.life.furniture.join(","):"out")+":"+(s.life.car?.id||"")+":"+(s.life.car?.color||"")+":"+s.npcs.length+":"+JSON.stringify(s.life.style);}
  build(){
-   this.disposeScene();this.setState({heroAsset:false,youngHero:false,facadeAssets:0,carAssets:0,furnitureAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();this.furnitureSlots=[];this.nightLights=[];this.windowLights=[];this.waterSurfaces=[];this.detailChunks=[];this.streetGlow=[];this.localStreetLights=[];this.interiorLamps=[];this.graphics=null;
+   this.disposeScene();this.setState({heroAsset:false,youngHero:false,facadeAssets:0,carAssets:0,furnitureAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();this.furnitureSlots=[];this.nightLights=[];this.windowLights=[];this.waterSurfaces=[];this.detailChunks=[];this.cutawayWalls=[];this.streetGlow=[];this.localStreetLights=[];this.interiorLamps=[];this.graphics=null;
    this.scene=new T.Scene();this.buildReflection();this.scene.background=new T.Color(l.inside?"#d5e0d5":"#a8c9d2");if(!l.inside){this.scene.fog=new T.Fog("#bfd8e4",10,36);this.buildSky();}
    this.ambient=new T.HemisphereLight("#e1efff","#a4a18c",1.45);this.scene.add(this.ambient);
    this.sun=new T.DirectionalLight("#fff1da",2.0);this.sun.position.set(-7,13,9);this.scene.add(this.sun);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const span=l.inside?3.5:1.9;Object.assign(this.sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.03,far:35});this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=l.inside?.0035:.0007;this.sun.shadow.radius=2.2;this.sun.shadow.blurSamples=8;this.sun.shadow.camera.updateProjectionMatrix();
@@ -1322,7 +1322,7 @@ class FootballScene3D extends React.Component {
    };
    for(const p of layout.lots){
      const {w,d,h,roof,type,zone}=p,f=d/2,theme=cartoonPalette(zone),trim=theme.trim,res=type!=="shop",glass=zone==="east"?"#77acc6":"#75a7bd",variant=Number(p.id.split(":")[1])%4;
-     const box=(kind,x,y,z,ww,hh,dd,c,angle=0)=>put(p,kind,"box",x,y,z,ww,hh,dd,c,angle,Math.min(ww,hh,dd)<.08);
+     const box=(kind,x,y,z,ww,hh,dd,c,angle=0)=>put(p,kind,"box",x,y,z,ww,hh,dd,c,angle,kind==="trim"&&Math.min(ww,hh,dd)<.08);
      box("ground",0,.04,0,w+1,.08,d+1.0,theme.paving);
      put(p,"wall","bevel",0,h/2,0,w,h,d,p.color);put(p,"shadow","shadow",0,.045,0,w+2.2,1,d+2.2,"#ffffff");box("trim",0,.25,0,w+.08,.50,d+.08,"#9f9e91");if(res&&variant===0){box("masonry",0,.52,f+.035,w*.97,.50,.08,"#c4b5a3");}if(type==="block"&&variant===2){for(const k of [-1,1])box("masonry",k*(w*.42),h*.51,f+.065,w*.12,h*.90,.12,"#c6a592");}
      if(roof>1){put(p,"roof",variant===1||type==="villa"?"hip":"roof",0,h,0,w+.55,roof,d+.55,theme.roof);box("trim",0,h-.05,0,w+.63,.16,d+.64,trim);box("wall",w*.22,h+roof*.65,-d*.13,.47,1.25,.47,"#a18c79");box("trim",w*.22,h+roof*.65+.64,-d*.13,.62,.14,.62,trim);const ridgeLength=variant===1||type==="villa"?d*.52:d+.62;box("trim",0,h+roof+.035,0,.19,.12,ridgeLength,theme.roof);for(const k of [-1,1])box("trim",k*(w/2+.24),h-.025,0,.14,.16,d+.62,theme.accent);}
@@ -1362,11 +1362,11 @@ class FootballScene3D extends React.Component {
    this.ambient.color.set(inside?"#e5e9f4":night?"#8ca8db":twilight>.35?"#f5d6ba":"#dcefff");
    this.ambient.groundColor.set(inside?"#b6a08b":"#9ea88d");
    if(!inside){
-     if(this.localStreetLights.length&&Math.hypot(this.player.position.x-this.nightPoolAt.x,this.player.position.z-this.nightPoolAt.z)>.25){this.nightPoolAt={x:this.player.position.x,z:this.player.position.z};const pos=this.player.position;const nearest=this.streetGlow.map(p=>({p,d:Math.hypot(p.x-pos.x,p.z-pos.z)})).filter(a=>a.d<1.6).sort((a,b)=>a.d-b.d);this.localStreetLights.forEach((lamp,i)=>{const a=nearest[i];lamp.visible=!!a;if(a)lamp.position.set(a.p.x,.23,a.p.z);});}
-     for(const lamp of this.localStreetLights)lamp.intensity=quality==="low"?0:nightMix*.085;
+     if(this.localStreetLights.length&&Math.hypot(this.player.position.x-this.nightPoolAt.x,this.player.position.z-this.nightPoolAt.z)>.25){this.nightPoolAt={x:this.player.position.x,z:this.player.position.z};const pos=this.player.position;const nearest=this.streetGlow.map(p=>({p,d:Math.hypot(p.x-pos.x,p.z-pos.z)})).filter(a=>a.d<1.6).sort((a,b)=>a.d-b.d);this.localStreetLights.forEach((lamp,i)=>{const a=nearest[i];lamp.userData.active=!!a;if(a)lamp.position.set(a.p.x,.23,a.p.z);});}
+     for(const lamp of this.localStreetLights)lamp.intensity=quality==="low"||!lamp.userData.active?0:nightMix*.085;
      for(const ripple of this.waterSurfaces){if(ripple.geometry?.type==="TorusGeometry"){const f=1+.09*Math.sin(t*.0016);ripple.scale.set(f,f,1);}}
    }
-   for(const lamp of this.interiorLamps)lamp.intensity=.85+nightMix*.60;
+   for(const lamp of this.interiorLamps)lamp.intensity=.85+nightMix*.60;for(const wall of this.cutawayWalls)wall.group.visible=this.camera.position[wall.axis]<wall.edge;
    const r=quality==="high"?9:quality==="low"?3.8:6.5,p=this.player.position;for(const c of this.detailChunks)c.mesh.visible=Math.hypot(c.x-p.x,c.z-p.z)<r;
  }
  interiorPanelTexture(type){
@@ -1433,6 +1433,26 @@ class FootballScene3D extends React.Component {
 
  interiorViewTexture(){const key="home-window";if(this.textures.has(key))return this.textures.get(key);const T=this.T,c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d"),grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,"#86c2e0");grad.addColorStop(.60,"#d2e8de");grad.addColorStop(1,"#a1be90");g.fillStyle=grad;g.fillRect(0,0,512,256);for(let i=0;i<8;i++){const x=i*77-18,y=151+(i%3)*13;g.fillStyle=["#9dbca0","#85ab93","#a9c5a5"][i%3];g.beginPath();g.ellipse(x,y,54,62,0,0,Math.PI*2);g.fill();}g.fillStyle="#c7c9a8";g.fillRect(0,211,512,45);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;this.textures.set(key,tex);return tex;}
  footballPosterTexture(name){const key="poster:"+name;if(this.textures.has(key))return this.textures.get(key);const T=this.T,c=document.createElement("canvas");c.width=384;c.height=512;const g=c.getContext("2d");g.fillStyle="#294d54";g.fillRect(0,0,384,512);g.fillStyle="#477b73";g.beginPath();g.moveTo(0,512);g.lineTo(384,90);g.lineTo(384,512);g.fill();g.strokeStyle="#f5e8c9";g.lineWidth=3;g.strokeRect(12,12,360,488);g.fillStyle="#efe1bd";g.font="bold 36px sans-serif";g.textAlign="center";g.fillText(name,192,65);g.beginPath();g.arc(192,244,105,0,Math.PI*2);g.fill();g.fillStyle="#344e52";for(let k=0;k<6;k++){const a=k*Math.PI/3;g.beginPath();g.arc(192+Math.sin(a)*70,244+Math.cos(a)*70,20,0,Math.PI*2);g.fill();}g.beginPath();g.arc(192,244,25,0,Math.PI*2);g.fill();g.fillStyle="#f4e3bf";g.font="bold 22px sans-serif";g.fillText("DREAM • PLAY • GROW",192,445);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;this.textures.set(key,tex);return tex;}
+
+ completeRoomShell(color,accent){
+   const T=this.T;
+   // The two missing walls stay outside the walking bounds. Hide them from an
+   // exterior camera angle, preserving the original free third-person camera.
+   const east=new T.Group(),south=new T.Group();
+   this.scene.add(east,south);
+   this.box(east,6.52,.68,2.5,.085,1.36,6.1,color,null,"plaster");
+   this.box(east,6.466,.045,2.5,.038,.09,6.0,accent);
+   for(const x of [1.035,4.965]){
+     this.box(south,x,.68,5.52,3.05,1.36,.085,color,null,"plaster");
+     this.box(south,x,.045,5.466,3.05,.09,.038,accent);
+   }
+   this.box(south,3,1.205,5.52,.88,.31,.085,color,null,"plaster");
+   for(const x of [2.54,3.46])this.box(south,x,.55,5.48,.065,1.10,.10,accent);
+   this.box(south,3,1.095,5.48,.98,.065,.10,accent);
+   this.cutawayWalls.push({group:east,axis:"x",edge:6.42},{group:south,axis:"z",edge:5.42});
+   for(const group of [east,south])group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ }
+
  buildHome(objects){
    const T=this.T,sc=this.scene,cream="#f9eddb",oak="#b78860",mint="#83b5a2",ink="#455971",blue="#81abc6",coral="#da987f",white="#fff8ed",wall="#f3e5d2",floor="#d8b68d";
    const B=(g,x,y,z,w,h,d,c,t,kind="plain")=>this.box(g,x,y,z,w,h,d,c,t,kind),S=(g,x,y,z,w,h,d,c,t,kind="plain")=>this.softbox(g,x,y,z,w,h,d,c,t,kind);
@@ -1444,7 +1464,7 @@ class FootballScene3D extends React.Component {
    for(let x=3.5;x<6.5;x+=.33)for(let z=-.5;z<2.5;z+=.33){const w=Math.min(.324,6.5-x),d=Math.min(.324,2.5-z);tile(x+w/2,z+d/2,w,d,(Math.round(x*3)+Math.round(z*3))%2?"#e8ddc8":"#f1e8d7");}
    const grainSeed=()=>((grainState=(grainState*1664525+1013904223)>>>0)/4294967296);let grainState=881;for(let i=0;i<950;i++){const x=grainSeed()*1024,y=grainSeed()*896;if((x>4/7*1024&&y>3/6*896)||(x>4/7*1024&&y<3/6*896))continue;floorCtx.strokeStyle="rgba(117,77,43,.07)";floorCtx.beginPath();floorCtx.moveTo(x,y);floorCtx.bezierCurveTo(x+10,y+.4,x+23,y-.6,x+35+grainSeed()*35,y);floorCtx.stroke();}const floorTex=new T.CanvasTexture(floorCanvas);floorTex.colorSpace=T.SRGBColorSpace;floorTex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());const floorMesh=new T.Mesh(new T.PlaneGeometry(7,6),new T.MeshStandardMaterial({map:floorTex,roughness:.79}));floorMesh.rotation.x=-Math.PI/2;floorMesh.position.set(3,.009,2.5);floorMesh.receiveShadow=true;sc.add(floorMesh);
    const wallBox=(x,z,w,d,c)=>{const a=B(sc,x,.68,z,w,1.36,d,c);a.castShadow=true;this.roomWalls.push(a);B(sc,x,.043,z,w+.018,.086,d+.018,"#fff4df");};
-   wallBox(3,-.52,7.1,.085,wall);wallBox(-.52,2.5,.085,6.1,"#e8e4d7");
+   wallBox(3,-.52,7.1,.085,wall);wallBox(-.52,2.5,.085,6.1,"#e8e4d7");this.completeRoomShell(wall,white);
    for(const p of homeWalls(this.props.s))wallBox(p.x,p.z,p.w,p.d,p.x>3?"#dce9e4":"#e4e9dc");
    // Open passage frames: clear widths match the partition collision model.
    for(const [x,z] of [[2.5,1],[4.5,4]]){for(const k of [-1,1])B(sc,x,.53,z+k*.44,.14,1.06,.08,white);B(sc,x,1.10,z,.14,.12,.96,white);}
@@ -1533,7 +1553,7 @@ class FootballScene3D extends React.Component {
  room(objects){
    if(this.props.s.location==='home'){this.buildHome(objects);return;}
    const theme=this.venueArt(),type=venueType(this.props.s);if(type==="villa")Object.assign(theme,{wall:"#f2ece4",accent:"#8b9b91",floor:"#d6c9b8",wood:"#ac937b",light:"#fff0d3",pattern:"tile"});if(type==="apartment")Object.assign(theme,{wall:"#e7e6dc",accent:"#8da5a2",floor:"#c9ae8c",wood:"#9b785e"});this.box(this.scene,3,-.08,2.5,7,.16,6,theme.floor);this.venueFloor(theme);
-   this.roomWalls=[];this.roomWalls.push(this.box(this.scene,3,.68,-.52,7.1,1.36,.09,theme.wall,null,"plaster"),this.box(this.scene,-.52,.68,2.5,.09,1.36,6.1,theme.wall,null,"plaster"));this.venueDetails(theme,type);
+   this.roomWalls=[];this.roomWalls.push(this.box(this.scene,3,.68,-.52,7.1,1.36,.09,theme.wall,null,"plaster"),this.box(this.scene,-.52,.68,2.5,.09,1.36,6.1,theme.wall,null,"plaster"));this.venueDetails(theme,type);this.completeRoomShell(theme.wall,"#eee4d4");
    for(const x of [1,4,5.4]){this.box(this.scene,x,.93,-.455,.89,.73,.035,"#bed5d6");for(const dx of [-.44,0,.44])this.box(this.scene,x+dx,.93,-.424,.027,.75,.03,"#fff5e8");for(const dy of [-.36,0,.36])this.box(this.scene,x,.93+dy,-.424,.9,.025,.03,"#fff5e8");this.box(this.scene,x,.54,-.38,.98,.04,.16,"#cdb99c");this.pot(this.scene,x+.3,.56,-.34,.66);}const warm=new this.T.PointLight("#ffe0b0",1.1,4,2);warm.position.set(3,1.5,2);this.scene.add(warm);
    this.box(this.scene,3,.06,-.448,7,.10,.035,"#d4c6ae",null,"wood");this.box(this.scene,-.448,.06,2.5,.035,.10,6,"#d4c6ae",null,"wood");for(const q of [2.4,6.4]){this.box(this.scene,q,.89,-.40,.43,.33,.04,"#a38a6b",null,"wood");this.box(this.scene,q,.89,-.373,.36,.26,.015,"#c8d2ba");this.ellipsoid(this.scene,q,.84,-.36,.13,.075,.008,"#7b9271");}for(const o of objects){const group=new this.T.Group();group.position.set(o.x,0,o.y);this.scene.add(group);const x=0,z=0,t={kind:"object",id:o.id};
      if(o.kind==="door"){this.box(group,x,.012,z,.55,.025,.42,"#a6b69b",t);for(const k of [-1,1])this.box(group,k*.255,.525,z+.22,.045,1.05,.045,"#a88a6d",t,"wood");this.box(group,0,1.05,z+.22,.55,.05,.045,"#a88a6d",t,"wood");this.tag(group,"USCITA",x,1.22,z,.50);continue;}
