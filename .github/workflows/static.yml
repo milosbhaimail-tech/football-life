@@ -38,7 +38,7 @@ jobs:
           mkdir -p public/assets/visual/furniture
           cd public/assets/visual/furniture
           base=https://raw.githubusercontent.com/laanlabs/openPlan3D/4cd0f5b09fe4c169a088b5c4ca09ec378337052b/static/models
-          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer bookcaseClosedDoors bedDouble loungeDesignSofa tableCross televisionModern chairDesk; do
+          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer bookcaseClosedDoors bedDouble loungeDesignSofa tableCross televisionModern chairDesk bookcaseOpen desk loungeChair kitchenCoffeeMachine chairCushion; do
             curl --fail --location --retry 2 --max-time 40 "$base/$name.glb" -o "$name.glb" || rm -f "$name.glb"
           done
           cat > SHA256SUMS <<'EOF'
@@ -55,6 +55,11 @@ jobs:
             f0d83392aff5df82f6c9585cadff694643dbd30a4ff2b8bb01a00a7a161338a3  tableCross.glb
             d89519ad0a5f28b5b0dccb0d83209dccf610cda959578238dd21bbf9e219cfc6  televisionModern.glb
             46406619186034cbe92b19b79a5f1a8e3f442a17a70a7524ef2c0ad0f35095c6  chairDesk.glb
+            750702218d68c062b15dfef6ab06a4014d1cfa8bd05f02e57c53b7e13bec157c  bookcaseOpen.glb
+            0164fe828f028b321730fb8c74502e353583f751be74da1682d42fff7d3c5a42  desk.glb
+            ddfe6bc4b3451bca61666d7b614552d6ed2a03d82fc76244b72ae3155874dc6c  loungeChair.glb
+            063f582c6fa0f00a9f24e3393dac2295491c4becdaf5513c893ab1a2826b6ec3  kitchenCoffeeMachine.glb
+            33544228984857f2cb502b58452fed72157335f9b1caf29e96da5c9094c53fdc  chairCushion.glb
           EOF
           # Missing or corrupt optional models retain the authored in-game fallback.
           while read -r hash file; do
@@ -88,7 +93,7 @@ jobs:
               const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
               page.on('pageerror',e=>console.error('PAGE ERROR:',e.message));
               page.on('console',m=>{if(m.type()==='error')console.error('BROWSER:',m.text());});
-              await page.goto('http://127.0.0.1:8765/?test=1&v=0.31',{waitUntil:'domcontentloaded',timeout:60000});
+              await page.goto('http://127.0.0.1:8765/?test=1&v=0.32',{waitUntil:'domcontentloaded',timeout:60000});
               await page.locator('.three-host canvas').waitFor({state:'visible',timeout:90000});
               await page.waitForTimeout(3000);
               if(await page.locator('.fallback-view').count())throw Error('City 3D fell back');
@@ -131,6 +136,16 @@ jobs:
               await inside(page.locator('.sim-sheet .confirm-bar button'),'Confirm on compact landscape');
               await page.getByRole('button',{name:'Chiudi azioni'}).tap();
               console.log('LANDSCAPE_ACTIONS_OK');
+              await page.setViewportSize({width:844,height:390});
+              for(const [id,label] of [["cafe","cafe"],["shop","shop"]]){
+                await page.evaluate(id=>{const key='football-life-test-v1',game=JSON.parse(localStorage.getItem(key));game.location=id;game.life.inside=true;game.life.travel='walk';game.life.roomX=3;game.life.roomY=4;localStorage.setItem(key,JSON.stringify(game));},id);
+                await page.reload({waitUntil:'domcontentloaded'});
+                await page.locator('.three-host canvas').waitFor({state:'visible',timeout:90000});
+                await page.waitForTimeout(3000);
+                if(await page.locator('.fallback-view').count())throw Error(label+' 3D fell back');
+                await page.screenshot({path:'visual-check/'+label+'.png'});
+              }
+              console.log('THEMED_INTERIORS_OK');
               console.log('3D city and home loaded; asset status:',await page.locator('.asset-status').innerText());
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exit(1);});
