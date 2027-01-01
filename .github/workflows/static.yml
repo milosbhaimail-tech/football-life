@@ -93,7 +93,7 @@ jobs:
               const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
               page.on('pageerror',e=>console.error('PAGE ERROR:',e.message));
               page.on('console',m=>{if(m.type()==='error')console.error('BROWSER:',m.text());});
-              await page.goto('http://127.0.0.1:8765/?test=1&v=0.32',{waitUntil:'domcontentloaded',timeout:60000});
+              await page.goto('http://127.0.0.1:8765/?test=1&v=0.33',{waitUntil:'domcontentloaded',timeout:60000});
               await page.locator('.three-host canvas').waitFor({state:'visible',timeout:90000});
               await page.waitForTimeout(3000);
               if(await page.locator('.fallback-view').count())throw Error('City 3D fell back');
@@ -146,6 +146,15 @@ jobs:
                 await page.screenshot({path:'visual-check/'+label+'.png'});
               }
               console.log('THEMED_INTERIORS_OK');
+              for(const [id,label,xx,yy] of [["park","park",2,5],["stadium_east","stadium",42,7]]){
+                await page.evaluate(({id,xx,yy})=>{const key='football-life-test-v1',game=JSON.parse(localStorage.getItem(key));game.location=id;game.worldX=xx;game.worldY=yy;game.life.inside=false;game.life.travel='walk';game.hour=19;localStorage.setItem(key,JSON.stringify(game));},{id,xx,yy});
+                await page.reload({waitUntil:'domcontentloaded'});
+                await page.locator('.three-host canvas').waitFor({state:'visible',timeout:90000});
+                await page.waitForTimeout(3000);
+                if(await page.locator('.fallback-view').count())throw Error(label+' 3D fell back');
+                await page.screenshot({path:'visual-check/'+label+'.png'});
+              }
+              console.log('LANDSCAPED_OUTDOORS_OK');
               console.log('3D city and home loaded; asset status:',await page.locator('.asset-status').innerText());
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exit(1);});
