@@ -1310,7 +1310,7 @@ class FootballScene3D extends React.Component {
  addCityBlocks(places){
    const T=this.T,M=OUT_M,layout=cityLots(places),chunks=new Map(),dummy=new T.Object3D();
    const gable=this.roofMesh(false),hip=this.roofMesh(true),bevel=this.architectureShade(this.RoundedBox?new this.RoundedBox(1,1,1,1,.012):new T.BoxGeometry(1,1,1));
-   const geometries={box:new T.BoxGeometry(1,1,1),sign:new T.PlaneGeometry(1,1),arch:new T.CylinderGeometry(.5,.5,1,20,1,false,0,Math.PI),bevel,roof:gable,hip,shrub:new T.SphereGeometry(.5,12,8),round:new T.SphereGeometry(.5,12,8),shadow:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)};
+   const geometries={box:new T.BoxGeometry(1,1,1),sign:new T.PlaneGeometry(1,1),bevel,roof:gable,hip,shrub:new T.SphereGeometry(.5,12,8),round:new T.SphereGeometry(.5,12,8),shadow:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)};
    const mats={wall:new T.MeshStandardMaterial({color:"#ffffff",vertexColors:true,map:this.architectureTexture("plaster"),roughness:.92}),trim:new T.MeshStandardMaterial({color:"#ffffff",roughness:.79}),glass:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),roughness:.24,metalness:.10,envMapIntensity:.95}),roof:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("roof"),roughness:.88,side:T.DoubleSide}),green:new T.MeshStandardMaterial({color:"#ffffff",roughness:.91}),ground:new T.MeshStandardMaterial({color:"#ffffff",roughness:.95}),shadow:new T.MeshBasicMaterial({color:"#ffffff",map:this.shadowTexture,transparent:true,opacity:.46,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})};
    const warm=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),emissive:"#ffd2a0",emissiveIntensity:0,roughness:.43,metalness:.04});mats.warm=warm;this.windowLights.push(warm);for(const [i,name] of ["CAFFÈ","MARKET","MODA","BOTTEGA"].entries()){mats["shop"+i]=new T.MeshStandardMaterial({map:this.shopSignTexture(name,i),color:"#ffffff",roughness:.7,side:T.DoubleSide});}
    const put=(p,kind,geo,x,y,z,w,h,d,color,angle=0)=>{
@@ -1344,6 +1344,7 @@ class FootballScene3D extends React.Component {
    const M=OUT_M,T=this.T,paths=[],dummy=new T.Object3D(),lots=cityLots(places).lots;
    // Narrow paved pedestrian routes along the gaps between blocks, skipping existing venues.
    for(let z=0;z<WORLD_H;z+=1)for(let x=0;x<WORLD_W-1;x++){if(ROAD_Y.includes(z)||ROAD_X.some(a=>Math.abs(a-x-.5)<.5)||!lots.some(p=>Math.hypot(p.x-x-.5,p.z-z)<.95))continue;let clear=true;for(let t=.05;t<1;t+=.1){if(venueCollision(places,x+t,z,.065)||lotCollision(places,x+t,z,.065)){clear=false;break;}}if(clear)paths.push([x+.5,z,.86,.10]);}
+   for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H-1;z++){if(ROAD_X.includes(x)||ROAD_Y.some(a=>Math.abs(a-z-.5)<.5)||!lots.some(p=>Math.hypot(p.x-x,p.z-z-.5)<.95))continue;let clear=true;for(let t=.05;t<1;t+=.1){if(venueCollision(places,x,z+t,.065)||lotCollision(places,x,z+t,.065)){clear=false;break;}}if(clear)paths.push([x,z+.5,.10,.86]);}
    if(paths.length){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,.004,1),this.material("#b7b5a7","stone"),paths.length);paths.forEach(([x,z,w,d],i)=>{dummy.position.set(x,.001,z);dummy.scale.set(w,1,d);dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;this.scene.add(mesh);}
 
  }
@@ -1421,7 +1422,7 @@ class FootballScene3D extends React.Component {
    // Open passage frames: clear widths match the partition collision model.
    for(const [x,z] of [[2.5,1],[4.5,4]]){for(const k of [-1,1])B(sc,x,.53,z+k*.44,.14,1.06,.08,white);B(sc,x,1.10,z,.14,.12,.96,white);}
    const picture=(x,y,z,w,h,c,side=false)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=side?Math.PI/2:0;sc.add(g);S(g,0,0,0,w,h,.035,oak);B(g,0,0,.026,w*.87,h*.84,.015,c);this.ellipsoid(g,0,.02,.039,w*.24,h*.27,.008,"#fff1c8");};
-   const window=(x,z,width,side=false)=>{const g=new T.Group();g.position.set(x,.94,z);g.rotation.y=side?Math.PI/2:0;sc.add(g);B(g,0,0,0,width+.10,.70,.045,white);const view=B(g,0,0,.033,width,.59,.025,"#ffffff");view.material=new T.MeshStandardMaterial({map:this.interiorViewTexture(),roughness:.55,emissive:"#a8c8d1",emissiveIntensity:.13});for(const a of [-width/2,0,width/2])B(g,a,0,.053,.025,.62,.034,white);B(g,0,0,.055,width,.025,.034,white);S(g,0,-.34,.075,width+.18,.055,.18,white);B(g,0,.39,.09,width+.27,.035,.035,oak);for(const k of [-1,1]){for(let n=0;n<3;n++)S(g,k*(width*.47+.02)+k*n*.055,-.015,.11,.08,.77,.075,k<0?"#e7b5a4":"#eac0ac",null,"fabric");}};
+   const window=(x,z,width,side=false)=>{const g=new T.Group();g.position.set(x,.94,z);g.rotation.y=side?Math.PI/2:0;sc.add(g);B(g,0,0,0,width+.10,.70,.045,white);const view=new T.Mesh(new T.PlaneGeometry(width,.59),new T.MeshStandardMaterial({map:this.interiorViewTexture(),roughness:.55,emissive:"#a8c8d1",emissiveIntensity:.13}));view.position.set(0,0,.052);g.add(view);for(const a of [-width/2,0,width/2])B(g,a,0,.053,.025,.62,.034,white);B(g,0,0,.055,width,.025,.034,white);S(g,0,-.34,.075,width+.18,.055,.18,white);B(g,0,.39,.09,width+.27,.035,.035,oak);for(const k of [-1,1]){for(let n=0;n<3;n++)S(g,k*(width*.47+.02)+k*n*.055,-.015,.11,.08,.77,.075,k<0?"#e7b5a4":"#eac0ac",null,"fabric");}};
    window(1,-.465,1.05);window(4.7,-.465,.95);window(-.465,4.2,1.05,true);
    picture(-.465,.92,1.15,.42,.49,blue,true);picture(-.465,.95,3.0,.38,.48,coral,true);picture(3.92,.96,-.465,.32,.38,"#729b8a");picture(5.96,.97,-.465,.34,.38,"#c79a76");
    const rug=(x,z,w,d,c)=>{S(sc,x,.016,z,w,.025,d,c,null,"fabric");S(sc,x,.031,z,w*.88,.008,d*.85,"#e8dcc5");S(sc,x,.037,z,w*.76,.006,d*.72,c);};
@@ -1445,7 +1446,7 @@ class FootballScene3D extends React.Component {
    }
    // Personal details near the walls rather than in navigation corridors.
    this.pot(sc,2.06,0,-.28,1.35);this.pot(sc,-.30,0,4.8,1.25);
-   const poster=(x,z,txt)=>{const g=new T.Group();g.position.set(x,.93,z);sc.add(g);B(g,0,0,0,.44,.57,.035,oak);const img=B(g,0,0,.026,.38,.49,.012,white);img.material=new T.MeshStandardMaterial({map:this.footballPosterTexture(txt),roughness:.88});};
+   const poster=(x,z,txt)=>{const g=new T.Group();g.position.set(x,.93,z);sc.add(g);B(g,0,0,0,.44,.57,.035,oak);const img=new T.Mesh(new T.PlaneGeometry(.38,.49),new T.MeshStandardMaterial({map:this.footballPosterTexture(txt),roughness:.88}));img.position.z=.026;g.add(img);};
    poster(1.98,-.463,"FOOTBALL");poster(2.65,-.463,"AURORA FC");
    for(const [name,x,z,w,h,d] of [["lampRoundFloor",.13,4.7,.20,.76,.20],["plantSmall1",2.05,3.05,.26,.38,.26],["cabinetBedDrawer",1.94,.05,.33,.32,.32]]){const g=new T.Group();g.position.set(x,0,z);sc.add(g);this.furnitureSlots.push({group:g,name,w,h,d,old:[],target:null});}
    // A miniature football in the bedroom, and a wall-mounted clock in the living area.
@@ -1846,7 +1847,7 @@ function motionBlocked(s,x,y,places,objects){const inside=s.life.inside,maxX=ins
 function uprightLimit(horizontal,vertical,maxDegrees){const y=Math.max(.000001,vertical),angle=Math.max(0,maxDegrees)*Math.PI/180;return Math.min(Math.max(0,horizontal),y*Math.tan(angle));}
 function locomotionWeights(speed,walking=true){const v=walking?Math.max(0,speed):0,cl=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=cl(x);return x*x*(3-2*x);},moving=smooth(v/.55),jog=smooth((v-1.6)/1.1),run=smooth((v-2.85)/1.55);return {idle:1-moving,walk:moving*(1-jog)*(1-run),jog:moving*jog*(1-run),run:moving*run};}
 function strideCycle(speed){const v=Math.max(0,speed),t=Math.max(0,Math.min(1,(v-1.6)/1.2)),r=Math.max(0,Math.min(1,(v-2.8)/1.6));return (.68+(.55*t)+(.48*r)+Math.min(1,v/1.6)*.52);}
-function groundHeight(x,z,inside){if(inside)return 0;const a=Math.min(...ROAD_X.map(q=>Math.abs(x-q))),b=Math.min(...ROAD_Y.map(q=>Math.abs(z-q))),near=Math.min(a,b),other=Math.max(a,b);if(near<.175)return .0025;if(near<.27){if(other<.275)return .0085;return .0085;}return 0;}
+function groundHeight(x,z,inside){if(inside)return 0;const a=Math.min(...ROAD_X.map(q=>Math.abs(x-q))),b=Math.min(...ROAD_Y.map(q=>Math.abs(z-q))),near=Math.min(a,b),other=Math.max(a,b);if(near<.175)return .0025;if(near<.27)return .0085;return 0;}
 function driveMotion(p,input,dt,blocked,heading=Math.PI){
  const M=OUT_M,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),raw=-input.y,throttle=Math.abs(raw)<.13?0:Math.sign(raw)*(Math.abs(raw)-.13)/.87,steer=Math.abs(input.x)<.13?0:Math.sign(input.x)*(Math.abs(input.x)-.13)/.87;
  let speed=Number.isFinite(p.driveSpeed)?p.driveSpeed:0,angle=Number.isFinite(p.heading)?p.heading:heading;
