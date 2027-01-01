@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 0.40 — landscape-first touch layout */
+/* Alpha 0.41 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -757,7 +757,7 @@ class FootballScene3D extends React.Component {
  // 0.41 physically based, deterministic material maps, shared across objects.
  pbrSurface(kind){
    const key="pbr:"+kind;if(this.pbrCache.has(key))return this.pbrCache.get(key);
-   const T=this.T,N=512;
+   const T=this.T,N=["wood","marble"].includes(kind)?1024:512;
    const canvas=()=>{const c=document.createElement("canvas");c.width=c.height=N;return c;};
    const al=canvas(),normal=canvas(),rough=canvas(),g=al.getContext("2d"),ng=normal.getContext("2d"),rg=rough.getContext("2d");
    const A=g.createImageData(N,N),R=rg.createImageData(N,N),B=ng.createImageData(N,N),heights=new Float32Array(N*N);
@@ -781,7 +781,7 @@ class FootballScene3D extends React.Component {
    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const at=(x,y)=>heights[((y+N)%N)*N+(x+N)%N],dx=(at(x-1,y)-at(x+1,y))*.72,dy=(at(x,y+1)-at(x,y-1))*.72,len=Math.hypot(dx,dy,1),i=(y*N+x)*4;B.data[i]=127.5+127.5*dx/len;B.data[i+1]=127.5+127.5*dy/len;B.data[i+2]=127.5+127.5/len;B.data[i+3]=255;}
    g.putImageData(A,0,0);ng.putImageData(B,0,0);rg.putImageData(R,0,0);
    const texture=(c,color)=>{const t=new T.CanvasTexture(c);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());return t;};
-   const result={map:texture(al,true),normalMap:texture(normal,false),roughnessMap:texture(rough,false)};for(const [k,t] of Object.entries(result))this.textures.set(key+":"+k,t);this.pbrCache.set(key,result);return result;
+   const resize=(src,n)=>{if(src.width===n)return src;const c=document.createElement("canvas");c.width=c.height=n;c.getContext("2d").drawImage(src,0,0,n,n);return c;};const result={map:texture(al,true),normalMap:texture(resize(normal,512),false),roughnessMap:texture(resize(rough,256),false)};for(const [k,t] of Object.entries(result))this.textures.set(key+":"+k,t);this.pbrCache.set(key,result);return result;
  }
  material(c,kind="plain"){
    const key=c+":"+kind;if(this.mats.has(key))return this.mats.get(key);
@@ -840,8 +840,8 @@ class FootballScene3D extends React.Component {
    const type=(Math.abs(Math.round((parent.position.x+x)*107+(parent.position.z+z)*71)))%4;this.contact(g,0,0,.33,.28);
    this.profile(g,[[0,.054,.047],[.20,.043,.039],[.43,.032,.029],[.65,.018,.018],[.89,.008,.008]],"#76604b",null,"wood",10);
    for(let i=0;i<5;i++){const a=i*2.399;const branch=this.cyl(g,Math.cos(a)*.10,.58+(i%2)*.08,Math.sin(a)*.10,.017,.32,"#806850");branch.rotation.z=.54*Math.cos(a);branch.rotation.x=.54*Math.sin(a);branch.castShadow=true;}
-   const key="leaf-lobe-v38";let geo=this.geoCache.get(key);if(!geo){geo=new T.SphereGeometry(1,16,12);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=1+.065*Math.sin(x*9+y*7+z*11)+.035*Math.sin(y*17)+.019*Math.cos(z*23+x*9);p.setXYZ(i,x*r,y*r,z*r);}geo.computeVertexNormals();const col=[];for(let i=0;i<p.count;i++){const y=p.getY(i),f=.79+.21*Math.max(0,Math.min(1,(y+1)*.5));col.push(f,f,f);}geo.setAttribute("color",new T.Float32BufferAttribute(col,3));this.geoCache.set(key,geo);}
-   const leafMaterial=this.material("#ffffff","plain");if(!this.leafMaterial){this.leafMaterial=leafMaterial.clone();this.leafMaterial.vertexColors=true;this.leafMaterial.roughness=.92;}const crown=new T.InstancedMesh(geo,this.leafMaterial,18),dummy=new T.Object3D();g.add(crown);crown.castShadow=true;crown.receiveShadow=true;for(let i=0;i<18;i++){const a=i*2.399,r=i===0?0:i<10?.19+(i%3)*.035:.28+(i%3)*.028,color=(type===3?["#587f66","#779b6e","#a4b77a","#709567"]:["#50845f","#669b61","#85b373","#75a66b"])[i%4],o=dummy;o.position.set(Math.cos(a)*r,.80+(i%3)*.125,Math.sin(a)*r);o.scale.set((.23+(i%2)*.06)*(type===1?.83:type===2?1.13:1),(.24+(i%3)*.025)*(type===1?1.42:type===2?.86:1),.22*(type===1?.82:1));if(type===1)o.position.y+=i*.021;else if(type===2)o.position.y-=.03;else if(type===3){o.position.y+=.04*Math.sin(i);o.scale.x*=1.24;o.scale.z*=1.16;o.scale.y*=.82;}if(i>=10){o.position.y=.79+(i%4)*.085;o.scale.multiplyScalar(.57);o.rotation.set(.16*Math.sin(a),a,.12*Math.cos(a));}else o.rotation.set(0,a,0);o.updateMatrix();crown.setMatrixAt(i,o.matrix);crown.setColorAt(i,new T.Color(color));}crown.instanceMatrix.needsUpdate=true;
+   const key="leaf-lobe-v41";let geo=this.geoCache.get(key);if(!geo){geo=new T.SphereGeometry(1,20,14);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=1+.085*Math.sin(x*9+y*7+z*11)+.045*Math.sin(y*17)+.030*Math.cos(z*23+x*9)+.020*Math.sin(x*35+z*29);p.setXYZ(i,x*r,y*r,z*r);}geo.computeVertexNormals();const col=[];for(let i=0;i<p.count;i++){const y=p.getY(i),f=.79+.21*Math.max(0,Math.min(1,(y+1)*.5));col.push(f,f,f);}geo.setAttribute("color",new T.Float32BufferAttribute(col,3));this.geoCache.set(key,geo);}
+   const leafMaterial=this.material("#ffffff","plain");if(!this.leafMaterial){this.leafMaterial=leafMaterial.clone();this.leafMaterial.vertexColors=true;this.leafMaterial.roughness=.92;this.leafMaterial.onBeforeCompile=shader=>{shader.uniforms.flWind=this.windUniform;shader.vertexShader="uniform float flWind;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed.x+=sin(flWind*1.35+position.y*3.0+position.z*2.0)*0.024;");};this.leafMaterial.customProgramCacheKey=()=>"football-leaf-wind-v41";}const crown=new T.InstancedMesh(geo,this.leafMaterial,24),dummy=new T.Object3D();g.add(crown);crown.castShadow=true;crown.receiveShadow=true;for(let i=0;i<24;i++){const a=i*2.399,r=i===0?0:i<10?.19+(i%3)*.035:.28+(i%3)*.028,color=(type===3?["#587f66","#779b6e","#a4b77a","#709567"]:["#50845f","#669b61","#85b373","#75a66b"])[i%4],o=dummy;o.position.set(Math.cos(a)*r,.80+(i%3)*.125,Math.sin(a)*r);o.scale.set((.23+(i%2)*.06)*(type===1?.83:type===2?1.13:1),(.24+(i%3)*.025)*(type===1?1.42:type===2?.86:1),.22*(type===1?.82:1));if(type===1)o.position.y+=i*.021;else if(type===2)o.position.y-=.03;else if(type===3){o.position.y+=.04*Math.sin(i);o.scale.x*=1.24;o.scale.z*=1.16;o.scale.y*=.82;}if(i>=10){o.position.y=.79+(i%4)*.085;o.scale.multiplyScalar(.57);o.rotation.set(.16*Math.sin(a),a,.12*Math.cos(a));}else o.rotation.set(0,a,0);o.updateMatrix();crown.setMatrixAt(i,o.matrix);crown.setColorAt(i,new T.Color(color));}crown.instanceMatrix.needsUpdate=true;
  }
  lamp(parent,x,z,modern){
    const c=modern?"#777e78":"#474f49";this.cyl(parent,x,.48,z,.017,.94,c);this.cyl(parent,x,.06,z,.044,.11,c);
@@ -1116,12 +1116,12 @@ class FootballScene3D extends React.Component {
      for(const z of [-.222,.222]){const tire=this.cyl(g,side*.174,.080,z,.081,.055,"#272c31");tire.rotation.z=Math.PI/2;tire.castShadow=true;const hub=this.cyl(g,side*.205,.080,z,.051,.011,"#b9c3c4");hub.rotation.z=Math.PI/2;const core=this.cyl(g,side*.212,.080,z,.019,.012,"#647377");core.rotation.z=Math.PI/2;}
      this.softbox(g,side*.102,.159,.330,.10,.043,.021,"#edf3db",target,"glass");this.softbox(g,side*.115,.159,-.330,.075,.037,.021,"#a8453c",target,"glass");
    }
-   this.box(g,0,.116,.335,.16,.045,.015,"#343c42",target,"metal");this.box(g,0,.111,-.335,.093,.028,.012,"#ece8d5",target);
+   this.box(g,0,.116,.335,.16,.045,.015,"#343c42",target,"metal");for(let i=0;i<5;i++)this.box(g,0,.100+i*.008,.346,.145,.004,.006,"#aeb4b6",target,"chrome");this.box(g,0,.111,-.335,.093,.028,.012,"#ece8d5",target);this.box(g,0,.111,.348,.093,.023,.012,"#ece8d5",target);for(const side of [-1,1]){this.box(g,side*.174,.135,-.005,.008,.003,.29,"#6e7775",target,"metal");this.box(g,side*.13,.200,-.337,.057,.007,.008,"#e9bdab",target,"glass");}
    const m=metres(inside);g.scale.set(1.82/.46/m,1.48/.355/m,4.35/.69/m);return g;
  }
  keyOf(s){return (s.life.inside?"in:"+s.location+":"+s.life.furniture.join(","):"out")+":"+(s.life.car?.id||"")+":"+(s.life.car?.color||"")+":"+s.npcs.length+":"+JSON.stringify(s.life.style)+":"+Math.floor((s.fitness||0)/10);}
  build(){
-   this.disposeScene();this.setState({heroAsset:false,youngHero:false,facadeAssets:0,carAssets:0,furnitureAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.pbrCache=this.pbrCache||new Map();this.mirrorSlots=[];this.roomCeiling=null;this.liveMirror=null;this.liveMirrorBase=null;this.roomKeyLight=null;this.mirrorFailed=false;this.renderScale=this.renderScale||1;this.perfSamples=[];this.lastPerfCheck=0;this.leafMaterial=null;this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();this.furnitureSlots=[];this.nightLights=[];this.windowLights=[];this.waterSurfaces=[];this.detailChunks=[];this.cutawayWalls=[];this.streetGlow=[];this.localStreetLights=[];this.interiorLamps=[];this.graphics=null;
+   this.disposeScene();this.setState({heroAsset:false,youngHero:false,facadeAssets:0,carAssets:0,furnitureAssets:0});const T=this.T,{s,places,position}=this.props,l=s.life;this.key=this.keyOf(s);this.mats=new Map();this.geoCache=new Map();this.textures=new Map();this.pbrCache=this.pbrCache||new Map();this.mirrorSlots=[];this.roomCeiling=null;this.liveMirror=null;this.liveMirrorBase=null;this.roomKeyLight=null;this.mirrorFailed=false;this.renderScale=this.renderScale||1;this.perfSamples=[];this.lastPerfCheck=0;this.windUniform={value:0};this.leafMaterial=null;this.hits=[];this.blocks=[];this.nightLights=[];this.facadeSlots=[];this.streetProps=[];this.vehicleSlots=[];this.shadowTexture=this.shadowMapTexture();this.furnitureSlots=[];this.nightLights=[];this.windowLights=[];this.waterSurfaces=[];this.detailChunks=[];this.cutawayWalls=[];this.streetGlow=[];this.localStreetLights=[];this.interiorLamps=[];this.graphics=null;
    this.scene=new T.Scene();this.buildReflection();this.scene.background=new T.Color(l.inside?"#d5e0d5":"#a8c9d2");if(!l.inside){this.scene.fog=new T.Fog("#bfd8e4",9,32);this.buildSky();}
    this.ambient=new T.HemisphereLight("#e1efff","#a4a18c",1.45);this.scene.add(this.ambient);
    this.sun=new T.DirectionalLight("#fff1da",2.0);this.sun.position.set(-7,13,9);this.scene.add(this.sun);this.scene.add(this.sun.target);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);const span=l.inside?3.8:2.45;Object.assign(this.sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.03,far:35});this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=l.inside?.0035:.0007;this.sun.shadow.radius=2.5;this.sun.shadow.blurSamples=8;this.sun.shadow.camera.updateProjectionMatrix();
@@ -1314,6 +1314,20 @@ class FootballScene3D extends React.Component {
    for(let floor=1;floor*3+1<H-.35;floor++){const y=floor*3+1.35;this.box(g,0,floor*3,a.cz,w+.10,.12,d+.10,trim,target,"stone");for(const k of [-1,0,1])win(k*w*.29,y,f+.025,1.10,1.30);if(res&&floor%2===1){this.box(g,0,floor*3+.06,f+.57,w*.52,.14,.95,trim,target,"stone");for(let j=-4;j<=4;j++)this.box(g,j*w*.055,floor*3+.55,f+1.02,.04,.90,.04,"#5d6c65",target,"metal");this.box(g,0,floor*3+.98,f+1.02,w*.53,.06,.06,"#5d6c65",target,"metal");}}
    for(const side of [-1,1]){for(let floor=0;floor*3+1.9<H;floor++)for(const dz of [-d*.24,d*.24])win(side*(w/2+.026),floor*3+1.6,a.cz+dz,1.05,1.25,side*Math.PI/2);this.box(g,side*(w/2+.05),H/2,f-.18,.10,H,.10,"#818a83",target,"metal");}
  }
+ outdoorFinish(g,p,target){
+   const a=dimensions(p),type=p.type||p.id,front=a.cz+a.depth/2,w=a.w,H=a.h,zone=p.district||"sud",rich=zone==="lux",retail=["shop","restaurant","cafe","clothes","dealer","barber","tattoo","games","cinema","furniture","work"].includes(type),res=["home","villa","apartment"].includes(type),trim=rich?"#b6a58e":"#8c8a80";
+   // Flush facade relief and weathering detail, without new blockers in the street.
+   for(const side of [-1,1]){this.box(g,side*(w*.5-.13),H*.49,front+.066,.19,H*.90,.07,trim,target,"stone");if(retail){this.box(g,side*w*.43,1.67,front+.115,.095,2.4,.08,"#575e5c",target,"metal");this.box(g,side*w*.43,2.64,front+.14,.22,.29,.12,"#4c5151",target,"metal");const light=this.box(g,side*w*.43,2.64,front+.214,.14,.20,.035,"#f1dfb6",target,"glass");light.material=light.material.clone();light.material.emissive.set("#f2c07c");light.material.emissiveIntensity=0;this.nightLights.push(light);}}
+   if(retail){this.box(g,0,2.54,front+.115,w*.86,.075,.12,rich?"#9c8b73":"#45524f",target,"metal");this.box(g,0,3.02,front+.10,w*.82,.075,.10,trim,target,"stone");
+     for(const side of [-1,1]){const x=side*w*.28;this.box(g,x,.78,front+.117,Math.min(2.4,w*.25),.11,.12,"#666b65",target,"metal");}
+     if(type==="barber"){const x=w*.44;const pole=this.cyl(g,x,1.9,front+.21,.13,.78,"#e4e6dc",target);pole.material=this.material("#dcded7","chrome");for(let j=0;j<7;j++){const band=this.cyl(g,x,1.58+j*.105,front+.21,.139,.054,j%2?"#4a79a8":"#b6494b",target);band.material=this.material(j%2?"#4a79a8":"#b6494b","paint");}for(const y of [1.50,2.30]){const cap=this.cyl(g,x,y,front+.21,.17,.08,"#a8b0af",target);cap.material=this.material("#a8b0af","chrome");}}}
+   if(res&&rich){for(const x of [-w*.30,w*.30]){this.box(g,x,.57,front+.093,1.30,.26,.14,"#d1c5b3",target,"stone");for(let j=0;j<3;j++)this.ellipsoid(g,x+(j-1)*.32,.82,front+.13,.20,.21,.17,"#718c60",target);}}
+ }
+ stadiumFinish(g){
+   const T=this.T,geo=new T.BoxGeometry(1,1,1),mat=new T.MeshStandardMaterial({color:"#ffffff",roughness:.71}),count=2*4*34,seat=new T.InstancedMesh(geo,mat,count),back=new T.InstancedMesh(geo,mat,count),dummy=new T.Object3D();let i=0;
+   for(const side of [-1,1])for(let row=0;row<4;row++)for(let n=0;n<34;n++){const x=(n-16.5)*2.5,y=.64+row*.65,z=side*(23.2+row*.65),color=new T.Color((n+row)%7===0?"#dce4dd":"#476e92");dummy.position.set(x,y,z);dummy.scale.set(1.0,.11,.44);dummy.rotation.set(0,0,0);dummy.updateMatrix();seat.setMatrixAt(i,dummy.matrix);seat.setColorAt(i,color);dummy.position.set(x,y+.22,z+side*.20);dummy.scale.set(1.0,.43,.09);dummy.updateMatrix();back.setMatrixAt(i,dummy.matrix);back.setColorAt(i,color);i++;}
+   seat.instanceMatrix.needsUpdate=back.instanceMatrix.needsUpdate=true;seat.receiveShadow=back.receiveShadow=true;g.add(seat,back);
+ }
  goalNet(g,x,k,w,h,target){
    const T=this.T,depth=1.15,back=x+k*depth,vertices=[],line=(ax,ay,az,bx,by,bz)=>vertices.push(ax,ay,az,bx,by,bz);
    const n=Math.ceil(w/.28),m=Math.ceil(h/.26);
@@ -1329,6 +1343,7 @@ class FootballScene3D extends React.Component {
 
  // World-space tiling keeps the size of stones and asphalt grain consistent,
  // even when a single instanced mesh spans an entire street.
+ pbrBind(mat,kind,strength=.55){const T=this.T,p=this.pbrSurface(kind);mat.normalMap=p.normalMap;mat.roughnessMap=p.roughnessMap;mat.normalScale=new T.Vector2(strength,strength);return mat;}
  tileWorldMaterial(mat,period){
    mat.onBeforeCompile=shader=>{
      shader.vertexShader="varying vec3 flWorldSurface;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
@@ -1336,7 +1351,13 @@ class FootballScene3D extends React.Component {
        #ifdef USE_INSTANCING
          flSurfacePosition=instanceMatrix*flSurfacePosition;
        #endif
-       flWorldSurface=(modelMatrix*flSurfacePosition).xyz;`);
+       flWorldSurface=(modelMatrix*flSurfacePosition).xyz;
+       #ifdef USE_NORMALMAP
+       vNormalMapUv=flWorldSurface.xz*${(OUT_M/period).toFixed(6)};
+       #endif
+       #ifdef USE_ROUGHNESSMAP
+       vRoughnessMapUv=flWorldSurface.xz*${(OUT_M/period).toFixed(6)};
+       #endif`);
      shader.fragmentShader="varying vec3 flWorldSurface;\n"+shader.fragmentShader.replace("#include <map_fragment>",`#ifdef USE_MAP
        vec4 sampledDiffuseColor=texture2D(map,flWorldSurface.xz*${(OUT_M/period).toFixed(6)});
        diffuseColor*=sampledDiffuseColor;
@@ -1352,7 +1373,13 @@ class FootballScene3D extends React.Component {
          roofRepeat=abs(normal.z)>0.6?vec2(dims.x,dims.y):vec2(dims.z,length(vec2(dims.x*0.5,dims.y)));
          roofRepeat/=4.8;
        #endif
-       flRoofUV=uv*roofRepeat;`);
+       flRoofUV=uv*roofRepeat;
+       #ifdef USE_NORMALMAP
+       vNormalMapUv=flRoofUV;
+       #endif
+       #ifdef USE_ROUGHNESSMAP
+       vRoughnessMapUv=flRoofUV;
+       #endif`);
      shader.fragmentShader="varying vec2 flRoofUV;\n"+shader.fragmentShader.replace("#include <map_fragment>",`#ifdef USE_MAP
        diffuseColor*=texture2D(map,flRoofUV);
        #endif`);
@@ -1397,7 +1424,13 @@ class FootballScene3D extends React.Component {
        #ifdef USE_INSTANCING
          fp=instanceMatrix*fp;
        #endif
-       flFacadePos=(modelMatrix*fp).xyz;`);
+       flFacadePos=(modelMatrix*fp).xyz;
+       #ifdef USE_NORMALMAP
+       vNormalMapUv=vec2(flFacadePos.x+flFacadePos.z,flFacadePos.y)*6.25;
+       #endif
+       #ifdef USE_ROUGHNESSMAP
+       vRoughnessMapUv=vec2(flFacadePos.x+flFacadePos.z,flFacadePos.y)*6.25;
+       #endif`);
      shader.fragmentShader="varying vec3 flFacadePos;\n"+shader.fragmentShader.replace("#include <map_fragment>",`#ifdef USE_MAP
        vec3 flp=flFacadePos*20.0;
        vec2 fluv=vec2(flp.x+flp.z,flp.y)/3.2;
@@ -1477,7 +1510,7 @@ class FootballScene3D extends React.Component {
    const gable=this.roofMesh(false),hip=this.roofMesh(true),pavilion=this.roofMesh("pavilion"),bevel=this.architectureShade(this.RoundedBox?new this.RoundedBox(1,1,1,1,.012):new T.BoxGeometry(1,1,1));
    const geometries={box:new T.BoxGeometry(1,1,1),sign:new T.PlaneGeometry(1,1),awning:this.awningGeometry(),arch:this.archFrameGeometry(),archpane:this.archPaneGeometry(),gableFace:this.gableFaceGeometry(),cornice:this.corniceGeometry(),bevel,roof:gable,hip,pavilion,shrub:new T.SphereGeometry(.5,12,8),round:new T.SphereGeometry(.5,12,8),shadow:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)};
    const mats={wall:new T.MeshStandardMaterial({color:"#ffffff",vertexColors:true,map:this.architectureTexture("plaster"),roughness:.92}),trim:new T.MeshStandardMaterial({color:"#ffffff",roughness:.79}),glass:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),roughness:.24,metalness:.10,envMapIntensity:.95}),roof:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("roof"),roughness:.88,side:T.DoubleSide}),green:new T.MeshStandardMaterial({color:"#ffffff",roughness:.91}),ground:new T.MeshStandardMaterial({color:"#ffffff",roughness:.95}),shadow:new T.MeshBasicMaterial({color:"#ffffff",map:this.shadowTexture,transparent:true,opacity:.46,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})};
-   this.roofSurfaceMaterial(mats.roof);this.facadeReliefMaterial(mats.wall);mats.gable=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("plaster"),roughness:.92,side:T.DoubleSide});this.facadeReliefMaterial(mats.gable);mats.masonry=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("brick"),roughness:.89});this.facadeReliefMaterial(mats.masonry);mats.awning=new T.MeshStandardMaterial({color:"#ffffff",roughness:.94,side:T.DoubleSide});for(const type of ["curtain","blinds","shop"])mats["window"+type]=new T.MeshStandardMaterial({color:"#ffffff",map:this.windowArtTexture(type),roughness:.34,metalness:.03,envMapIntensity:.65});const warm=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),emissive:"#ffd2a0",emissiveIntensity:0,roughness:.43,metalness:.04});mats.warm=warm;this.windowLights.push(warm);for(const [i,name] of ["CAFFÈ","MARKET","MODA","BOTTEGA"].entries()){mats["shop"+i]=new T.MeshStandardMaterial({map:this.shopSignTexture(name,i),color:"#ffffff",roughness:.7,side:T.DoubleSide});}
+   this.pbrBind(mats.roof,"roof",.58);this.pbrBind(mats.wall,"plaster",.42);this.roofSurfaceMaterial(mats.roof);this.facadeReliefMaterial(mats.wall);mats.gable=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("plaster"),roughness:.92,side:T.DoubleSide});this.pbrBind(mats.gable,"plaster",.42);this.facadeReliefMaterial(mats.gable);mats.masonry=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("brick"),roughness:.89});this.pbrBind(mats.masonry,"brick",.62);this.facadeReliefMaterial(mats.masonry);mats.awning=new T.MeshStandardMaterial({color:"#ffffff",roughness:.94,side:T.DoubleSide});for(const type of ["curtain","blinds","shop"])mats["window"+type]=new T.MeshStandardMaterial({color:"#ffffff",map:this.windowArtTexture(type),roughness:.34,metalness:.03,envMapIntensity:.65});const warm=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),emissive:"#ffd2a0",emissiveIntensity:0,roughness:.43,metalness:.04});mats.warm=warm;this.windowLights.push(warm);for(const [i,name] of ["CAFFÈ","MARKET","MODA","BOTTEGA"].entries()){mats["shop"+i]=new T.MeshStandardMaterial({map:this.shopSignTexture(name,i),color:"#ffffff",roughness:.7,side:T.DoubleSide});}
    const put=(p,kind,geo,x,y,z,w,h,d,color,angle=0,detail=false)=>{
      const cx=Math.floor(p.x/4)*4+2,cz=Math.floor(p.z/4)*4+2,key=cx+","+cz;
      if(!chunks.has(key))chunks.set(key,{cx,cz,batches:new Map()});const chunk=chunks.get(key),k=kind+":"+geo+":"+(detail?"near":"all");if(!chunk.batches.has(k))chunk.batches.set(k,[]);
@@ -1533,7 +1566,7 @@ class FootballScene3D extends React.Component {
    this.nightPoolAt={x:Infinity,z:Infinity};
  }
  updateAtmosphere(hour,daylight,twilight,night,inside,t,quality){
-   const nightMix=Math.max(0,Math.min(1,(.25-daylight)/.25));
+   const nightMix=Math.max(0,Math.min(1,(.25-daylight)/.25));if(this.windUniform)this.windUniform.value=t*.001;
    if(inside)this.ambient.color.set("#e5e9f4");else this.ambient.color.set("#dcefff").lerp(new this.T.Color("#f5d6ba"),twilight*.72).lerp(new this.T.Color("#8ca8db"),nightMix);
    this.ambient.groundColor.set(inside?"#c1a68b":"#899b84");
    if(!inside){
@@ -1556,7 +1589,7 @@ class FootballScene3D extends React.Component {
  buildStreets(places){
    const T=this.T,M=OUT_M,plan=streetPlan(places),dummy=new T.Object3D(),batches=new Map(),geo=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(.5,.5,1,12),sphere=new T.SphereGeometry(.5,12,8);
    const mats={asphalt:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("asphalt"),roughness:.92}),paving:new T.MeshStandardMaterial({color:"#ffffff",roughness:.93,map:this.architectureTexture("paving")}),curb:this.material("#c5b9a6"),paint:this.material("#e8e5d7"),metal:this.material("#62716c","metal"),wood:this.material("#937758","wood"),dark:this.material("#323d3e"),glass:this.material("#6a9da8","glass"),green:this.material("#668655"),color:new T.MeshStandardMaterial({color:"#ffffff",roughness:.72}),light:new T.MeshStandardMaterial({color:"#fff2cc",emissive:"#ffe3a2",emissiveIntensity:0,roughness:.42})};
-   this.tileWorldMaterial(mats.asphalt,4.0);this.tileWorldMaterial(mats.paving,5.28);
+   this.pbrBind(mats.asphalt,"asphalt",.80);this.pbrBind(mats.paving,"paving",.65);this.tileWorldMaterial(mats.asphalt,4.0);this.tileWorldMaterial(mats.paving,5.28);
    const add=(kind,x,y,z,w,h,d,angle=0,color=null,shape="box")=>{const cx=Math.floor(x/4)*4+2,cz=Math.floor(z/4)*4+2,key=cx+","+cz+"|"+kind+"|"+shape;if(!batches.has(key))batches.set(key,{cx,cz,kind,shape,items:[]});batches.get(key).items.push({x:x-cx,y,z:z-cz,w,h,d,angle,color});};
    const local=(kind,p,x,y,z,w,h,d,color=null,shape="box",rot=0)=>{const c=Math.cos(p.angle),sn=Math.sin(p.angle);add(kind,p.x+(x*c+z*sn)/M,y/M,p.z+(-x*sn+z*c)/M,w/M,h/M,d/M,p.angle+rot,color,shape);};
    for(const q of plan.segments){const len=q.to-q.from,mid=(q.from+q.to)/2,v=q.axis==="z",angle=v?0:Math.PI/2;
@@ -1592,14 +1625,14 @@ class FootballScene3D extends React.Component {
  }
 
  city(places){
-   const T=this.T,M=OUT_M;this.box(this.scene,(WORLD_W-1)/2,-.12,(WORLD_H-1)/2,110,.20,100,"#829c70",null,"grass");const lawn=this.box(this.scene,(WORLD_W-1)/2,-.028,(WORLD_H-1)/2,WORLD_W,.054,WORLD_H,"#a7c58c");lawn.material=this.tileWorldMaterial(new T.MeshStandardMaterial({color:"#a6c58e",map:this.architectureTexture("lawn"),roughness:.96}),5.5);lawn.receiveShadow=true;
+   const T=this.T,M=OUT_M;this.box(this.scene,(WORLD_W-1)/2,-.12,(WORLD_H-1)/2,110,.20,100,"#829c70",null,"grass");const lawn=this.box(this.scene,(WORLD_W-1)/2,-.028,(WORLD_H-1)/2,WORLD_W,.054,WORLD_H,"#a7c58c");lawn.material=this.tileWorldMaterial(this.pbrBind(new T.MeshStandardMaterial({color:"#a6c58e",map:this.architectureTexture("lawn"),roughness:.96}),"lawn",.65),5.5);lawn.receiveShadow=true;
    this.blocks=[];this.nightLights=[];const vertical=ROAD_X,horizontal=ROAD_Y;this.distantLandscape();
    this.buildStreets(places);this.buildNightPool();
    for(const p of places){if(p.id==="street")continue;const x=p.x,z=p.y,type=p.type||p.id,target={kind:"place",id:p.id},g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});const m=this.metricGroup(g,0,0);
-     if(p.landmark==="stadium"){const a=dimensions(p),arena=this.metricGroup(g,a.cx/M,a.cz/M);this.metricPitch(arena,90,45,target,true);for(const k of [-1,1]){for(let j=0;j<22;j++){const x=(j-10.5)*4.0;this.box(arena,x,1.55,k*27.2,3.55,3.0,.22,j%2?"#b8c2c3":"#8ca5b0",target);this.box(arena,x,1.9,k*27.35,2.68,.64,.08,"#668c9c",target,"glass");}this.box(arena,0,3.25,k*27.38,91,.15,.30,"#e5e0d1",target);}for(const x of [-43,43])for(const z of [-25,25]){this.cyl(arena,x,5.1,z,.17,10.2,"#71848a",target);this.box(arena,x,10.15,z,2.05,.63,.36,"#596f7d",target);for(let k=-1;k<=1;k++){const lamp=this.box(arena,x+k*.62,10.15,z+(z>0?-.22:.22),.48,.46,.15,"#f9e9bd",target);lamp.material=lamp.material.clone();lamp.material.emissive.set("#ffe0a2");lamp.material.emissiveIntensity=0;this.nightLights.push(lamp);}}for(const k of [-1,1]){for(let j=0;j<5;j++)this.box(arena,0,.4+j*.65,k*(23+j*.65),91,.65,.65,j%2?"#708b9d":"#a5b2b8",target,"stone");this.box(arena,0,3.8,k*25,92,.30,4.2,"#ccd2ce",target,"metal");for(let j=0;j<14;j++){this.box(arena,(j-6.5)*6.3,3.99,k*25,6.0,.12,4.28,j%2?"#dbe1da":"#b9d1da",target,"metal");}for(const x of [-43,43])this.box(arena,x,3,k*25,.25,6,.25,"#7a8a91",target,"metal");}this.box(arena,0,1.65,26,8,3.3,.60,"#64777e",target,"stone");this.facadeSign(arena,p.name,0,3.2,26.35,7,.6,target);this.tag(g,p.name,0,8/M,0,5/M);}
+     if(p.landmark==="stadium"){const a=dimensions(p),arena=this.metricGroup(g,a.cx/M,a.cz/M);this.metricPitch(arena,90,45,target,true);for(const k of [-1,1]){for(let j=0;j<22;j++){const x=(j-10.5)*4.0;this.box(arena,x,1.55,k*27.2,3.55,3.0,.22,j%2?"#b8c2c3":"#8ca5b0",target);this.box(arena,x,1.9,k*27.35,2.68,.64,.08,"#668c9c",target,"glass");}this.box(arena,0,3.25,k*27.38,91,.15,.30,"#e5e0d1",target);}for(const x of [-43,43])for(const z of [-25,25]){this.cyl(arena,x,5.1,z,.17,10.2,"#71848a",target);this.box(arena,x,10.15,z,2.05,.63,.36,"#596f7d",target);for(let k=-1;k<=1;k++){const lamp=this.box(arena,x+k*.62,10.15,z+(z>0?-.22:.22),.48,.46,.15,"#f9e9bd",target);lamp.material=lamp.material.clone();lamp.material.emissive.set("#ffe0a2");lamp.material.emissiveIntensity=0;this.nightLights.push(lamp);}}for(const k of [-1,1]){for(let j=0;j<5;j++)this.box(arena,0,.4+j*.65,k*(23+j*.65),91,.65,.65,j%2?"#708b9d":"#a5b2b8",target,"stone");this.box(arena,0,3.8,k*25,92,.30,4.2,"#ccd2ce",target,"metal");for(let j=0;j<14;j++){this.box(arena,(j-6.5)*6.3,3.99,k*25,6.0,.12,4.28,j%2?"#dbe1da":"#b9d1da",target,"metal");}for(const x of [-43,43])this.box(arena,x,3,k*25,.25,6,.25,"#7a8a91",target,"metal");}this.box(arena,0,1.65,26,8,3.3,.60,"#64777e",target,"stone");this.facadeSign(arena,p.name,0,3.2,26.35,7,.6,target);this.stadiumFinish(arena);this.tag(g,p.name,0,8/M,0,5/M);}
      else if(type==="pitch"){const large=p.landmark==="largePitch";this.metricPitch(m,large?60:40,large?40:25,target);this.tag(g,p.name,0,2.7/M,0,3/M);}
      else if(["park","plaza"].includes(type)&&p.landmark!=="station"){this.scenicPark(m,p,target);for(const k of [-1,1])this.tree(k*.28,-.20,g,.25);this.tag(g,p.name,0,2.5/M,0,3/M);}
-     else{this.metricBuilding(m,p,target);this.tag(g,p.name,0,buildingHeight(p)+.8/M,0,3.6/M);}
+     else{this.metricBuilding(m,p,target);this.outdoorFinish(m,p,target);this.tag(g,p.name,0,buildingHeight(p)+.8/M,0,3.6/M);}
    }
    this.addCityBlocks(places);this.addStreetConnectors(places);this.addGreenery(places,vertical,horizontal);this.addStreetDetail(places);for(const p of places){if(p.id==="street"||p.type==="pitch"||p.landmark)continue;const a=dimensions(p);if(!solidVenue(p))continue;this.streetProps.push({x:p.x+(a.w*.5+.7)/OUT_M,z:p.y-.01,kind:(p.x+p.y)%3===0?"hydrant":(p.x+p.y)%3===1?"bin":"utility",angle:(p.x%4)*Math.PI/2});}
    for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z)||lotCollision(places,x+.12,z-.15,.19))continue;if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
@@ -1853,7 +1886,7 @@ class FootballScene3D extends React.Component {
  }
  async installLiveMirror(scene){
    if(!this.mirrorSlots?.length)return;const slot=this.mirrorSlots[0],T=this.T;
-   try{const {Reflector}=await import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/objects/Reflector.js");if(this.dead||this.scene!==scene)return;const mirror=new Reflector(new T.PlaneGeometry(slot.w,slot.h),{textureWidth:384,textureHeight:448,color:0xbfc4c1,clipBias:.003});mirror.position.set(0,slot.y,slot.z+.003);mirror.visible=false;slot.group.add(mirror);this.liveMirror=mirror;this.liveMirrorBase=slot.old;const render=mirror.onBeforeRender;mirror.onBeforeRender=(renderer,scene,camera,...args)=>{if(scene.overrideMaterial||this.graphics!=="high"||this.renderScale<.78)return;try{render.call(mirror,renderer,scene,camera,...args);}catch(e){mirror.visible=false;slot.old.visible=true;this.mirrorFailed=true;}};}catch(e){console.warn("Mirror reflection uses environment fallback",e);}
+   try{const {Reflector}=await import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/objects/Reflector.js");if(this.dead||this.scene!==scene)return;const mirror=new Reflector(new T.PlaneGeometry(slot.w,slot.h),{textureWidth:384,textureHeight:448,color:0xbfc4c1,clipBias:.003});mirror.position.set(0,slot.y,slot.z+.003);mirror.visible=false;slot.group.add(mirror);this.liveMirror=mirror;this.liveMirrorBase=slot.old;const render=mirror.onBeforeRender;mirror.onBeforeRender=(renderer,scene,camera,...args)=>{if(scene.overrideMaterial||this.graphics!=="high"||this.renderScale<.78)return;try{render.call(mirror,renderer,scene,camera,...args);}catch(e){mirror.visible=false;slot.old.visible=true;this.mirrorFailed=true;console.warn("Mirror rendering fallback",e);}};}catch(e){console.warn("Mirror reflection uses environment fallback",e);}
  }
  room(objects){
    if(this.props.s.location==='home'){this.buildHome(objects);return;}
@@ -2354,7 +2387,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.40'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.41'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -2384,7 +2417,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.40':'?v=0.40&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.41':'?v=0.41&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1])),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -2524,7 +2557,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.40"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.41"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
