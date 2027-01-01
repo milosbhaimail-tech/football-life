@@ -38,7 +38,7 @@ jobs:
           mkdir -p public/assets/visual/furniture
           cd public/assets/visual/furniture
           base=https://raw.githubusercontent.com/laanlabs/openPlan3D/4cd0f5b09fe4c169a088b5c4ca09ec378337052b/static/models
-          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer bookcaseClosedDoors bedDouble loungeDesignSofa tableCross televisionModern chairDesk bookcaseOpen desk loungeChair kitchenCoffeeMachine chairCushion; do
+          for name in kitchenFridgeLarge bathroomSink shower toilet lampRoundFloor plantSmall1 cabinetBedDrawer bookcaseClosedDoors bedDouble loungeDesignSofa tableCross televisionModern chairDesk bookcaseOpen desk loungeChair kitchenCoffeeMachine chairCushion computerKeyboard computerMouse books kitchenMicrowave plantSmall2 laptop; do
             curl --fail --location --retry 2 --max-time 40 "$base/$name.glb" -o "$name.glb" || rm -f "$name.glb"
           done
           cat > SHA256SUMS <<'EOF'
@@ -60,6 +60,12 @@ jobs:
             ddfe6bc4b3451bca61666d7b614552d6ed2a03d82fc76244b72ae3155874dc6c  loungeChair.glb
             063f582c6fa0f00a9f24e3393dac2295491c4becdaf5513c893ab1a2826b6ec3  kitchenCoffeeMachine.glb
             33544228984857f2cb502b58452fed72157335f9b1caf29e96da5c9094c53fdc  chairCushion.glb
+            9d9135789de2120e9f41ce3f0a56dd1b15f40adcc7888739bb842a2d820da322  computerKeyboard.glb
+            d3ad1a923f0f7707ef367bb969eb94c9076e211c98c830ba52e133fadc5cdfc0  computerMouse.glb
+            b8dc56e5d29f6fc1f4727fccb1b9642627fee9942c48060a00034e98df02701c  books.glb
+            dd6a6c919f4bebc6e2080fe419262cf97a0d6461ead3f3998aa3c9edf4d2bd27  kitchenMicrowave.glb
+            d7c8ff42c66dd4f9238a73570549813d1ca6c5f6f661d7af9cb764c4fce314b9  plantSmall2.glb
+            5fa8a1f4a71ab8d82ef64da77a6973ffd350c6d4557516069a4ffd4bb8d808af  laptop.glb
           EOF
           # Missing or corrupt optional models retain the authored in-game fallback.
           while read -r hash file; do
@@ -94,7 +100,7 @@ jobs:
               const renderErrors=[];
               page.on('pageerror',e=>{console.error('PAGE ERROR:',e.message);renderErrors.push(e.message);});
               page.on('console',m=>{if(m.type()==='error'){console.error('BROWSER:',m.text());if(/shader error|VALIDATE_STATUS|GL_INVALID_OPERATION|THREE.WebGLProgram/i.test(m.text()))renderErrors.push(m.text());}});
-              await page.goto('http://127.0.0.1:8765/?test=1&v=0.35',{waitUntil:'domcontentloaded',timeout:60000});
+              await page.goto('http://127.0.0.1:8765/?test=1&v=0.37',{waitUntil:'domcontentloaded',timeout:60000});
               await page.locator('.three-host canvas').waitFor({state:'visible',timeout:90000});
               await page.waitForTimeout(3000);
               if(await page.locator('.fallback-view').count())throw Error('City 3D fell back');
