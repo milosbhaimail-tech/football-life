@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 0.50 — landscape-first touch layout */
+/* Alpha 0.51 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -1714,18 +1714,73 @@ class FootballScene3D extends React.Component {
    const mesh=new T.InstancedMesh(geo,mat,items.length),o=new T.Object3D();items.forEach((v,i)=>{o.position.set(v.x,v.y,v.z);o.scale.set(v.w,v.h,v.d);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new T.Color(v.c));});mesh.instanceMatrix.needsUpdate=true;this.scene.add(mesh);
  }
 
+ // 0.51: different building volumes, palettes and architectural grammar for each residential class.
+ residentialLot51(p,put){
+   const {w,d,h,roof}=p,k=p.residentialClass,id=this.architectureIdentity49(p.id,p.type,p.zone),n=Number(p.id.split(":")[1]),f=d/2;
+   const palette={
+     budget:[["#c66e50","#f0d7ae","#7a463a"],["#e2ae42","#fff0c7","#75593a"],["#79a38e","#e8e7c9","#365a51"],["#7196b4","#e0e9df","#354e65"],["#c690a2","#f1dfd3","#6c4d5a"],["#dc8b67","#f6e8cd","#784a38"]],
+     detached:[["#dfceac","#f8efdf","#697950"],["#a4b9a2","#edf0d9","#4e6458"],["#cf896a","#f4e3cd","#815241"],["#c4cbd3","#f3f1e7","#495968"],["#b9a9c9","#ece2e8","#62596b"],["#e1bd70","#f5e8cb","#78644c"]],
+     row:[["#d89a83","#fbecd7","#805d4f"],["#88a8a0","#e8f0db","#47675f"],["#e3c36d","#fbf1d8","#8e714c"],["#91a7bb","#e6e9e9","#526779"]],
+     classicBlock:[["#ba7960","#f1d9b8","#6b4439"],["#dbc38e","#f8ead2","#826d49"],["#a5b7a3","#ece7d9","#566f60"],["#c8a9b5","#f3e5e3","#735a67"]],
+     modernBlock:[["#e0e3e3","#a5b4bf","#3d505c"],["#b4c9d1","#e4e6de","#465a64"],["#d6b69b","#eae1d4","#765b49"],["#9fa9aa","#e9e7df","#424e51"]]
+   };
+   const B=(kind,x,y,z,W,H,D,c,angle=0,near=false)=>put(p,kind,"box",x,y,z,W,H,D,c,angle,near),S=(kind,x,y,z,W,H,D,c,angle=0)=>put(p,kind,"bevel",x,y,z,W,H,D,c,angle),win=(x,y,z,W,H,frame,glass="#789eac",angle=0)=>{const a=Math.sin(angle),b=Math.cos(angle);B("trim",x,y,z,W+.13,H+.13,.12,frame,angle);put(p,"windowcurtain","sign",x+a*.075,y,z+b*.075,W,H,1,"#ffffff",angle);B("glass",x+a*.088,y,z+b*.088,W*.96,H*.96,.018,glass,angle);B("trim",x+a*.11,y,z+b*.11,.045,H,.035,frame,angle);};
+   const shrub=(x,z,W,H,D,c="#5d884f")=>put(p,"green","shrub",x,H/2,z,W,H,D,c);
+   const hedge=(x,z,W,D)=>{S("green",x,.49,z,W,.98,D,"#497843");const long=W>D,L=long?W:D,steps=Math.max(2,Math.ceil(L/.65));for(let j=0;j<steps;j++){const v=(j-(steps-1)/2)*L/steps;put(p,"green","shrub",x+(long?v:0),.78,z+(long?0:v),long?L/steps+.19:W*.97,.46,long?D*.97:L/steps+.19,["#5b874f","#628f55","#527b48"][j%3]);}};
+   const fence=(x,z,W,D,c,gate=2.2)=>{const height=1.45;for(const side of [-1,1]){B("trim",side*W/2,height*.52,z,.075,.075,D,c);B("trim",side*W/2,height*.88,z,.075,.075,D,c);for(let i=0;i<=Math.ceil(D/.72);i++)B("trim",side*W/2,height/2,z-D/2+i*D/Math.ceil(D/.72),.065,height,.065,c);}
+     for(const side of [-1,1]){const zz=z+side*D/2,span=side===1?(W-gate)/2:W;for(const sign of side===1?[-1,1]:[0]){const xx=sign*(gate/2+span/2);for(const y of [.23,1.26])B("trim",xx,y,zz,span,.06,.06,c);for(let i=0;i<=Math.ceil(span/.72);i++)B("trim",xx-span/2+i*span/Math.ceil(span/.72),height/2,zz,.055,height,.055,c);}}
+   };
+   const pool=(x,z,W,D)=>{S("ground",x,.075,z,W+2.2,.15,D+2.2,"#d4ccba");S("trim",x,.18,z,W+.42,.12,D+.42,"#eee9df");B("poolwater",x,.25,z,W,.035,D,"#289cbe");for(const side of [-1,1]){B("trim",x+side*(W/2+.10),.28,z,.19,.09,D+.35,"#f1e7d6");B("trim",x,.28,z+side*(D/2+.10),W+.35,.09,.19,"#f1e7d6");}for(let j=0;j<3;j++)B("poolwater",x-W*.39,.265+j*.009,z-D*.31+j*.29,.94,.018,.25,"#81ccd4");for(let j=0;j<4;j++){const xx=x+(j-1.5)*1.25;S("trim",xx,.27,z+D/2+.72,.65,.16,1.40,"#e3ded1");S("trim",xx,.42,z+D/2+.28,.62,.22,.46,j%2?"#7a9ea0":"#b3a68e");}for(let j=0;j<9;j++){const xx=x-W*.44+j*W*.11;B("poolwater",xx,.272,z+Math.sin(j*1.9)*D*.30,W*.065,.009,.025,"#a3dae3");}};
+   const estateHouse=(x,z,W,D,H,modern=true)=>{S("housewall",x,H/2,z,W,H,D,modern?"#e6e3d8":"#d6b88c");S("trim",x,H-.16,z,W+.65,.32,D+.60,modern?"#4e5e61":"#d8c4a4");put(p,modern?"trim":"roof",modern?"terrace":"hip",x,H,z,W+.35,modern?.7:1.55,D+.35,modern?"#b6bab1":"#9d634d");const front=z+D/2;
+     for(const side of [-1,1]){for(let j=0;j<3;j++)win(x+side*W*(.18+j*.105),1.8,front+.05,W*.085,2.4,"#41535a","#6f9fae");win(x+side*W*.27,H*.72,front+.05,W*.37,1.65,"#41535a","#94b7bc");}
+     S("trim",x,2.84,front+.55,W*.53,.18,1.25,"#d8d1c2");B("trim",x,1.27,front+.10,1.8,2.54,.12,"#695c49");for(const side of [-1,1])B("trim",x+side*W*.25,1.4,front+.9,.18,2.8,.18,"#b7b3a9");};
+   if(k==="mansion"||k==="luxury"){
+     const big=k==="mansion";B("ground",0,.04,0,w,.08,d,"#90aa75");fence(0,0,w-.65,d-.65,"#364e45",big?3.5:2.6);
+     const W=big?20:17,D=big?10.7:9.2,x=big?-11.6:0,z=big?-8.1:-5.9;estateHouse(x,z,W,D,big?7.2:5.7,true);
+     if(big){S("housewall",-20,-.0+1.6,-7.7,4.0,3.2,9.5,"#d4cbb9");S("trim",-20,3.3,-7.7,4.35,.20,9.8,"#5a6663");pool(-12,6.6,11.8,5.6);
+       // Tennis court with marked doubles and singles lines, service boxes, net and fencing.
+       const cx=11.2,cz=-.4,cw=13.6,cd=26.0;B("ground",cx,.065,cz,cw+1.4,.13,cd+1.4,"#738e75");B("tennis",cx,.142,cz,cw,.045,cd,"#477b8a");const ln=(x,z,W,D)=>B("trim",x,.17,z,W,.012,D,"#e8eee1");const half=11.885;for(const side of [-1,1]){ln(cx,cz+side*half,10.97,.07);ln(cx+side*5.485,cz,.07,23.77);ln(cx+side*4.115,cz,.055,23.77);ln(cx,cz+side*6.4,8.23,.055);}ln(cx,cz,.055,12.8);ln(cx,cz,10.97,.055);for(const side of [-1,1])B("trim",cx+side*5.95,.58,cz,.075,1.05,.075,"#314e50");B("trim",cx,.95,cz,11.90,.055,.055,"#f4f1e7");for(let i=0;i<=48;i++)B("trim",cx-5.8+i*11.6/48,.53,cz,.018,.83,.018,"#425758");for(let j=0;j<5;j++)B("trim",cx,.17+j*.16,cz,11.7,.016,.018,"#425758");for(const side of [-1,1]){for(let j=0;j<=13;j++)B("trim",cx+side*7.0,1.28,cz-13+j*2,.065,2.5,.065,"#45675c");for(const y of [.25,1.25,2.45])B("trim",cx+side*7.0,y,cz,.05,.05,26.0,"#45675c");}B("ground",x,.11,12.8,4.0,.10,6.6,"#d8cdbb");
+     }else{pool(0,5.3,9.4,4.5);B("ground",-9.9,.10,4.5,2.8,.12,15,"#d0c8b7");S("trim",-9.9,1.44,-5.7,4.1,2.88,5.0,"#c6c1b4");S("trim",-9.9,2.96,-5.7,4.5,.16,5.3,"#54605f");}
+     for(const side of [-1,1]){hedge(side*(w*.5-.85),0,.68,d-2.7);for(let j=0;j<5;j++)shrub(side*(w*.5-2),-d*.40+j*d*.17,1.65,1.45,1.6,j%2?"#74965d":"#537b48");}
+     return;
+   }
+   const colors=palette[k]||palette.detached,ci=k==="row"?(p.rowId+p.rowPosition)%colors.length:(n*5+Math.floor(n/7))%colors.length,[wall,trim,accent]=colors[ci],modern=k==="modernBlock",classic=k==="classicBlock",row=k==="row",budget=k==="budget",block=modern||classic,front=f;
+   const H=budget?Math.min(h,3.4):row?Math.min(h,5.6):h;
+   B("ground",0,.04,0,w+.30,.08,d+.30,block?"#aeb4ac":"#a8b984");S("housewall",0,H/2,0,w,H,d,wall);B("trim",0,.17,0,w+.05,.34,d+.05,budget?"#97826e":accent);
+   if(block){S("trim",0,H-.13,0,w+.22,.26,d+.22,trim);if(modern){S("trim",0,H+.12,0,w-.38,.24,d-.38,"#59676a");for(const x of [-w*.42,w*.42])B("trim",x,H*.5,front+.09,.21,H*.93,.15,accent);for(let level=0;level*3+2.6<H;level++){const y=level*3+1.52;for(const side of [-1,1]){win(side*w*.29,y,front+.07,w*.29,1.65,accent,"#83a9b5");if(level>0){S("trim",side*w*.29,level*3+.07,front+.45,w*.32,.16,.86,trim);B("glass",side*w*.29,level*3+.58,front+.84,w*.31,.81,.04,"#8eafb6");B("trim",side*w*.29,level*3+1.01,front+.86,w*.32,.055,.06,accent);}}if(level>0)win(0,y,front+.07,.75,1.75,accent,"#7896a2");}B("trim",0,1.24,front+.12,1.6,2.48,.08,accent);}
+     else {for(let level=0;level*3+2.5<H;level++){const y=level*3+1.55;for(const j of [-1,0,1]){if(level===0&&j===0)continue;win(j*w*.28,y,front+.04,1.15,1.45,trim);if(level>0&&j!==0){S("trim",j*w*.28,level*3+.09,front+.36,1.65,.17,.72,trim);for(let a=-3;a<=3;a++)B("trim",j*w*.28+a*.22,level*3+.51,front+.69,.055,.73,.055,accent);B("trim",j*w*.28,level*3+.90,front+.70,1.65,.06,.06,accent);}}B("trim",0,level*3+.20,front+.06,w,.10,.10,trim);}B("trim",0,1.12,front+.08,1.35,2.24,.09,accent);put(p,"trim","arch",0,1.12,front+.17,1.64,2.46,1,trim);}
+     for(const side of [-1,1])for(let level=0;level*3+2.6<H;level++)win(side*(w/2+.03),level*3+1.55,0,1.12,1.40,trim,"#87a0ac",side*Math.PI/2);
+     B("ground",0,.055,front+.20,1.8,.10,.40,"#d3cab9");return;
+   }
+   const roofStyle=row?"roof":budget?(n%2?"roof":"hip"):id.detail===4?"pavilion":id.style==="nordico"?"mono":n%3===0?"terrace":"hip",R=budget?1.15:Math.max(1.0,roof),roofColor=row?"#955944":budget?(ci%2?"#a25b47":"#9e6649"):ci%2?"#5f686a":"#a16c50";
+   put(p,roofStyle==="terrace"?"trim":"roof",roofStyle,0,H,0,w+.42,R,d+.40,roofStyle==="terrace"?"#b5b4aa":roofColor);
+   if(roofStyle==="roof")for(const side of [-1,1])put(p,"housewall","gableFace",0,H,side*(d/2+.01),w,R,1,wall,side<0?Math.PI:0);
+   B("trim",0,H-.03,0,w+.48,.13,d+.48,trim);
+   const doorW=budget?.92:1.06;B("trim",0,1.08,front+.06,doorW+.18,2.16,.11,trim);S("trim",0,1.06,front+.12,doorW,2.12,.06,accent);B("trim",doorW*.32,1.06,front+.17,.045,.10,.045,"#d6bd83");
+   for(const side of [-1,1]){const x=side*w*.29;win(x,1.55,front+.045,budget?1.06:1.45,budget?1.25:1.55,trim);
+     if(budget||row){for(const j of [-1,1]){B("trim",x+j*(budget?.72:.90),1.55,front+.12,.29,1.21,.06,accent);for(let a=-2;a<=2;a++)B("trim",x+j*(budget?.72:.90),1.55+a*.21,front+.155,.27,.025,.02,trim);}}
+     if(H>4.5)win(x,Math.min(H-.8,4.12),front+.045,1.22,1.35,trim);
+     win(side*(w/2+.03),1.55,0,1.08,1.25,trim,"#8aa5ab",side*Math.PI/2);
+   }
+   if(!budget&&!row){S("trim",0,2.46,front+.32,w*.47,.16,.65,trim);for(const side of [-1,1]){B("trim",side*w*.18,1.14,front+.58,.11,2.28,.12,accent);if(H>4.5){S("trim",side*w*.26,3.15,front+.33,w*.27,.15,.65,trim);B("trim",side*w*.26,3.64,front+.62,w*.26,.08,.07,accent);for(let j=-2;j<=2;j++)B("trim",side*w*.26+j*w*.05,3.42,front+.62,.05,.44,.05,accent);}}}
+   B("ground",0,.05,front+.42,1.4,.09,.84,"#d6c6ae");
+   if(row){for(const side of [-1,1]){hedge(side*(w/2-.16),front+.25,.38,1.45);B("ground",side*w*.29,.07,front+.28,w*.30,.12,.65,"#94ae78");shrub(side*w*.29,front+.38,.58,.45,.48);}B("trim",0,2.35,front+.23,1.4,.11,.44,trim);}
+   else if(budget){for(const side of [-1,1]){B("trim",side*w*.32,.19,front+.29,w*.25,.32,.50,"#a19276");shrub(side*w*.32,front+.29,w*.20,.52,.42);}}
+   else{for(const side of [-1,1]){hedge(side*(w/2-.16),front+.25,.38,1.3);B("trim",side*w*.31,.35,front+.72,w*.28,.70,.09,accent);for(let j=-2;j<=2;j++)B("trim",side*w*.31+j*w*.05,.66,front+.72,.055,.55,.055,trim);shrub(side*w*.31,front+.36,.80,.62,.58);}}
+ }
  addCityBlocks(places){
    const T=this.T,M=OUT_M,layout=cityLots(places),chunks=new Map(),dummy=new T.Object3D();
    const gable=this.roofMesh(false),hip=this.roofMesh(true),pavilion=this.roofMesh("pavilion"),bevel=this.architectureShade(this.RoundedBox?new this.RoundedBox(1,1,1,2,.022):new T.BoxGeometry(1,1,1));
    const geometries={box:new T.BoxGeometry(1,1,1),sign:new T.PlaneGeometry(1,1),awning:this.awningGeometry(),arch:this.archFrameGeometry(),archpane:this.archPaneGeometry(),gableFace:this.gableFaceGeometry(),cornice:this.corniceGeometry(),bevel,roof:gable,hip,pavilion,mansard:this.roofVolume50("mansard"),terrace:this.roofVolume50("terrace"),mono:this.roofVolume50("mono"),shrub:new T.SphereGeometry(.5,12,8),round:new T.SphereGeometry(.5,12,8),shadow:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)};
    const mats={wall:new T.MeshStandardMaterial({color:"#ffffff",vertexColors:true,map:this.architectureTexture("plaster"),roughness:.92}),trim:new T.MeshStandardMaterial({color:"#ffffff",roughness:.79}),glass:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),roughness:.24,metalness:.10,envMapIntensity:.95}),roof:new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("roof"),roughness:.88,side:T.DoubleSide}),green:new T.MeshStandardMaterial({color:"#ffffff",roughness:.91}),ground:new T.MeshStandardMaterial({color:"#ffffff",roughness:.95}),shadow:new T.MeshBasicMaterial({color:"#ffffff",map:this.shadowTexture,transparent:true,opacity:.46,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})};
-   this.pbrBind(mats.roof,"roof",.58);this.pbrBind(mats.wall,"plaster",.42);this.roofSurfaceMaterial(mats.roof);this.facadeReliefMaterial(mats.wall);mats.gable=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("plaster"),roughness:.92,side:T.DoubleSide});this.pbrBind(mats.gable,"plaster",.42);this.facadeReliefMaterial(mats.gable);mats.masonry=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("brick"),roughness:.89});this.pbrBind(mats.masonry,"brick",.62);this.facadeReliefMaterial(mats.masonry);mats.awning=new T.MeshStandardMaterial({color:"#ffffff",roughness:.94,side:T.DoubleSide});for(const type of ["curtain","blinds","shop"])mats["window"+type]=new T.MeshStandardMaterial({color:"#ffffff",map:this.windowArtTexture(type),roughness:.29,metalness:.08,envMapIntensity:.73});const warm=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),emissive:"#ffd2a0",emissiveIntensity:0,roughness:.43,metalness:.04});mats.warm=warm;this.windowLights.push(warm);for(const [i,name] of ["CAFFÈ","MARKET","MODA","BOTTEGA"].entries()){mats["shop"+i]=new T.MeshStandardMaterial({map:this.shopSignTexture(name,i),color:"#ffffff",roughness:.7,side:T.DoubleSide});}
+   this.pbrBind(mats.roof,"roof",.58);this.pbrBind(mats.wall,"plaster",.42);this.roofSurfaceMaterial(mats.roof);this.facadeReliefMaterial(mats.wall);mats.gable=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("plaster"),roughness:.92,side:T.DoubleSide});this.pbrBind(mats.gable,"plaster",.42);this.facadeReliefMaterial(mats.gable);mats.masonry=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("brick"),roughness:.89});this.pbrBind(mats.masonry,"brick",.62);this.facadeReliefMaterial(mats.masonry);mats.awning=new T.MeshStandardMaterial({color:"#ffffff",roughness:.94,side:T.DoubleSide});for(const type of ["curtain","blinds","shop"])mats["window"+type]=new T.MeshStandardMaterial({color:"#ffffff",map:this.windowArtTexture(type),roughness:.29,metalness:.08,envMapIntensity:.73});const warm=new T.MeshStandardMaterial({color:"#ffffff",map:this.architectureTexture("glass"),emissive:"#ffd2a0",emissiveIntensity:0,roughness:.43,metalness:.04});mats.warm=warm;this.windowLights.push(warm);mats.housewall=new T.MeshStandardMaterial({color:"#ffffff",roughness:.89});mats.poolwater=new T.MeshStandardMaterial({color:"#ffffff",roughness:.16,metalness:.18,envMapIntensity:1.2});mats.tennis=new T.MeshStandardMaterial({color:"#ffffff",roughness:.96});for(const [i,name] of ["CAFFÈ","MARKET","MODA","BOTTEGA"].entries()){mats["shop"+i]=new T.MeshStandardMaterial({map:this.shopSignTexture(name,i),color:"#ffffff",roughness:.7,side:T.DoubleSide});}
    const put=(p,kind,geo,x,y,z,w,h,d,color,angle=0,detail=false)=>{
      const cx=Math.floor(p.x/4)*4+2,cz=Math.floor(p.z/4)*4+2,key=cx+","+cz;
      if(!chunks.has(key))chunks.set(key,{cx,cz,batches:new Map()});const chunk=chunks.get(key),k=kind+":"+geo+":"+(detail?"near":"all");if(!chunk.batches.has(k))chunk.batches.set(k,[]);
      const c=Math.cos(p.angle),sn=Math.sin(p.angle);chunk.batches.get(k).push({x:p.x+(x*c+z*sn)/M-cx,y:y/M,z:p.z+(-x*sn+z*c)/M-cz,w:w/M,h:h/M,d:d/M,color,angle:p.angle+angle});
    };
    for(const p of layout.lots){
+     if(p.residentialClass&&p.residentialClass!=="commercial"){this.residentialLot51(p,put);continue;}
      const {w,d,h,roof,type,zone}=p,f=d/2,identity=this.architectureIdentity49(p.id,type,zone),theme={...cartoonPalette(zone),trim:identity.trim,accent:identity.accent,roof:identity.roof},trim=theme.trim,res=type!=="shop",glass=zone==="east"?"#77acc6":"#75a7bd",variant=identity.variant%4;
      const box=(kind,x,y,z,ww,hh,dd,c,angle=0)=>{const small=Math.min(ww,hh,dd),rounded=["trim","masonry"].includes(kind)&&small>.12&&Math.max(ww,hh,dd)/small<15;put(p,kind,rounded?"bevel":"box",x,y,z,ww,hh,dd,c,angle,kind==="trim"&&small<.08);};
      box("ground",0,.04,0,w+1,.08,d+1.0,theme.paving);
@@ -1779,7 +1834,7 @@ class FootballScene3D extends React.Component {
      if(res){for(const k of [-1,1]){box("ground",k*w*.31,.07,f+.80,w*.40,.12,1.4,"#96b981");for(let i=0;i<4;i++){put(p,"green","shrub",k*w*.31+(i-1.5)*.37,.43,f+.90,.70,.73,.68,["#72ab65","#598d57","#94bd75"][i%3]);if(variant%2===0)put(p,"trim","round",k*w*.31+(i-1.5)*.37,.77,f+.92,.19,.17,.19,["#f2b1ad","#ffdc84","#edb8d7","#fff1d2"][i]);}if(variant===1||type==="villa"){box("trim",k*(w/2-.15),.40,f+.42,.16,.80,.80,trim);box("trim",k*(w/2-.15),.84,f+.42,.24,.10,.90,theme.roof);}}}
    }
    for(const chunk of chunks.values()){const g=new T.Group();g.position.set(chunk.cx,0,chunk.cz);this.scene.add(g);this.blocks.push({g,x:chunk.cx,z:chunk.cz,urban:true});
-     for(const [key,items] of chunk.batches){const [kind,geo,detail]=key.split(":"),mesh=new T.InstancedMesh(geometries[geo],mats[kind],items.length);if(detail==="near")this.detailChunks.push({mesh,x:chunk.cx,z:chunk.cz});for(let i=0;i<items.length;i++){const a=items[i];dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(0,a.angle,0);dummy.scale.set(a.w,a.h,a.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color(a.color));}mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=kind==="wall"||kind==="roof"||kind==="gable";g.add(mesh);}
+     for(const [key,items] of chunk.batches){const [kind,geo,detail]=key.split(":"),mesh=new T.InstancedMesh(geometries[geo],mats[kind],items.length);if(detail==="near")this.detailChunks.push({mesh,x:chunk.cx,z:chunk.cz});for(let i=0;i<items.length;i++){const a=items[i];dummy.position.set(a.x,a.y,a.z);dummy.rotation.set(0,a.angle,0);dummy.scale.set(a.w,a.h,a.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color(a.color));}mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=kind==="wall"||kind==="housewall"||kind==="roof"||kind==="gable";g.add(mesh);}
    }
  }
  addStreetConnectors(places){
@@ -2793,9 +2848,35 @@ function cityLots(places){
  for(const road of ROAD_X)for(const side of [-1,1])for(let z=.5;z<WORLD_H-1;z++){if(cityZone(road,z)==="green"&&rand()<.55)continue;add(road+side*.61,z,road,side,"z");}
  // Smaller local residential streets between main avenues; open green space remains in the south.
  for(let z=1.5;z<24;z+=2)for(let x=.5;x<30;x++){if(rand()<.43)continue;add(x,z,z+.5,-1,"x");}
+ // Distinct residential classes. Preserve all original lot coordinates and IDs.
+ const rowGroups=new Map();
+ for(const q of lots){const n=Number(q.id.slice(4));q.residentialClass=q.type==="house"?(q.zone==="sud"?(n%4===0?"detached":"budget"):"detached"):q.type==="block"?((n%3===0||q.zone==="lux")?"modernBlock":"classicBlock"):q.type==="villa"?"detached":"commercial";
+   if(q.type==="house"){const key=q.axis+":"+q.road+":"+q.side;const group=rowGroups.get(key)||[];group.push(q);rowGroups.set(key,group);}
+ }
+ let rowId=0;for(const group of rowGroups.values()){group.sort((a,b)=>a.axis==="x"?a.x-b.x:a.z-b.z);for(let i=0;i+2<group.length;){const a=group[i],b=group[i+1],c=group[i+2],coord=q=>q.axis==="x"?q.x:q.z;
+   if(a.zone===b.zone&&b.zone===c.zone&&coord(b)-coord(a)<1.02&&coord(c)-coord(b)<1.02&&a.zone!=="green"){for(const [j,q] of [a,b,c].entries()){q.residentialClass="row";q.rowId=rowId;q.rowPosition=j;}rowId++;i+=3;}else i++;
+ }}
+ const labels={budget:"Casa economica",detached:"Villetta indipendente",row:"Villetta a schiera",classicBlock:"Condominio classico",modernBlock:"Condominio moderno"};
+ for(const q of lots)if(labels[q.residentialClass])q.label=labels[q.residentialClass];
+ // Private compounds occupy verified empty parcels, outside the existing road corridors.
+ const addEstate=(kind,w,d,preferred)=>{
+   const bw=w/M,bd=d/M,candidates=[];
+   for(let x=20.25;x<=28.75;x+=.25)for(let z=1.25;z<=33.75;z+=.25){
+     const q=rect(x,z,bw,bd);
+     if(ROAD_X.some(a=>Math.abs(x-a)<bw/2+.34)||ROAD_Y.some(a=>Math.abs(z-a)<bd/2+.34)||reserved.some(a=>overlaps(q,a,.12)))continue;
+     if(places.some(p=>p.id!=="street"&&Math.abs(p.x-x)<bw/2+.40&&Math.abs(p.y-z)<bd/2+.40))continue;
+     candidates.push({x,z,score:Math.hypot(x-preferred[0],z-preferred[1])});
+   }
+   candidates.sort((a,b)=>a.score-b.score);const best=candidates[0];if(!best)return;
+   const {x,z}=best,q={id:"estate:"+lots.length,x,z,w,d,h:kind==="mansion"?8.5:6.4,roof:.5,bw,bd,angle:0,type:"estate",residentialClass:kind,zone:"lux",label:kind==="mansion"?"Tenuta di lusso · piscina e tennis":"Villa di lusso · piscina",road:ROAD_Y.reduce((a,b)=>Math.abs(a-z)<Math.abs(b-z)?a:b),axis:"x",side:1};
+   lots.push(q);reserved.push(rect(x,z,bw,bd));
+   // Index large parcels across every cell touched by their perimeter.
+   for(let i=Math.floor(x-bw/2);i<=Math.floor(x+bw/2);i++)for(let j=Math.floor(z-bd/2);j<=Math.floor(z+bd/2);j++){const key=i+","+j;if(!index.has(key))index.set(key,[]);index.get(key).push(q);}
+ };
+ addEstate("mansion",51,33,[26,22.5]);addEstate("luxury",31,25,[21.5,10]);addEstate("luxury",31,25,[26.5,13.8]);addEstate("luxury",31,25,[22,22]);addEstate("luxury",31,25,[27,29]);
  const layout={lots,index};cityLayoutCache.set(places,layout);return layout;
 }
-function nearbyLots(places,x,z){const ix=Math.floor(x),iz=Math.floor(z),out=[],index=cityLots(places).index;for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){const row=index.get(i+","+j);if(row)out.push(...row);}return out;}
+function nearbyLots(places,x,z){const ix=Math.floor(x),iz=Math.floor(z),out=[],index=cityLots(places).index;for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){const row=index.get(i+","+j);if(row)for(const p of row)if(!out.includes(p))out.push(p);}return out;}
 function lotCollision(places,x,z,pad=0,y=0){return nearbyLots(places,x,z).some(p=>Math.abs(x-p.x)<p.bw/2+pad&&Math.abs(z-p.z)<p.bd/2+pad&&y<(p.h+p.roof)/OUT_M);}
 function lotEntrance(p){return {x:p.x+Math.sin(p.angle)*(p.d/2+.55)/OUT_M,z:p.z+Math.cos(p.angle)*(p.d/2+.55)/OUT_M};}
 
@@ -2925,7 +3006,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.50'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.51'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -2955,7 +3036,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.50':'?v=0.50&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.51':'?v=0.51&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1]+(st.tattoo!=='none'&&['starter','jacket'].includes(st.equipped.shirts)?' · Coperto dalle maniche: indossa una T-shirt per vederlo. Nello studio tattoo l’avambraccio viene scoperto per l’anteprima.':''))),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -3095,7 +3176,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.50"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.51"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
