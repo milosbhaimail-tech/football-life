@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 0.61 — landscape-first touch layout */
+/* Alpha 0.62 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -1233,7 +1233,7 @@ class FootballScene3D extends React.Component {
  // 0.61: photographic HDR lighting combined with the designed local light sources.
  async hdrPixels61(inside){
    const name=inside?"lebombo":"potsdamer_platz";this.hdrCache61=this.hdrCache61||new Map();
-   if(!this.hdrCache61.has(name)){const p=(async()=>{const [{RGBELoader},...parts]=await Promise.all([import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/RGBELoader.js"),...Array.from({length:3},(_,i)=>fetch("./assets/graphics61/"+name+"-"+i+".json?v=61").then(r=>{if(!r.ok)throw Error("HDR asset "+r.status);return r.json();}))]);if(parts.some((p,i)=>p.name!==name||p.part!==i||p.parts!==3))throw Error("Incomplete HDR asset");const raw=this.decodeAsset(parts.map(p=>p.data).join(""));const data=new RGBELoader().setDataType(this.T.FloatType).parse(raw);if(!data?.data||data.width<512||data.height<256)throw Error("Invalid HDR image");return data;})().catch(e=>{this.hdrCache61.delete(name);throw e;});this.hdrCache61.set(name,p);}return this.hdrCache61.get(name);
+   if(!this.hdrCache61.has(name)){const p=(async()=>{const fetchPart=i=>fetch("./assets/graphics61/"+name+"-"+i+".json?v=61").then(r=>{if(!r.ok)throw Error("HDR asset "+r.status);return r.json();});const [{RGBELoader},first]=await Promise.all([import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/RGBELoader.js"),fetchPart(0)]);if(!Number.isInteger(first.parts)||first.parts<1||first.parts>12)throw Error("Invalid HDR manifest");const parts=[first,...await Promise.all(Array.from({length:first.parts-1},(_,i)=>fetchPart(i+1)))];if(parts.some((p,i)=>p.name!==name||p.part!==i||p.parts!==first.parts))throw Error("Incomplete HDR asset");const raw=this.decodeAsset(parts.map(p=>p.data).join(""));const data=new RGBELoader().setDataType(this.T.FloatType).parse(raw);if(!data?.data||data.width<512||data.height<256)throw Error("Invalid HDR image");return data;})().catch(e=>{this.hdrCache61.delete(name);throw e;});this.hdrCache61.set(name,p);}return this.hdrCache61.get(name);
  }
  blendEnvironment61(photo,designed,w,h,inside){
    const {data,width,height}=photo,out=new Float32Array(w*h*4);let sum=0,count=0;
@@ -1292,22 +1292,31 @@ class FootballScene3D extends React.Component {
 
 
  // Stable tattoo projection in bind-pose forearm coordinates; follows skinning on every LOD.
+ // Separate sleeve coverage from the right-arm tattoo; bind-pose coordinates follow skinning.
  forearmInkCoordinates(mesh,st){
    const T=this.T,geo=mesh.geometry,pos=geo.getAttribute("position"),indices=geo.getAttribute("skinIndex"),weights=geo.getAttribute("skinWeight"),bones=mesh.skeleton?.bones||[],out=new Float32Array(pos.count*4);
-   const upper=bones.findIndex(b=>/^upperarm[_.-]?r$/i.test(b.name)),lower=bones.findIndex(b=>/^(lowerarm|forearm)[_.-]?r$/i.test(b.name)),hand=bones.findIndex(b=>/^hand[_.-]?r$/i.test(b.name));
-   if(lower<0||hand<0||!indices||!weights)return {out,count:0};
+   if(!indices||!weights||!mesh.bindMatrix)return {out,count:0};
    const bindOrigin=i=>new T.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert());
-   const elbow=bindOrigin(lower),wrist=bindOrigin(hand),axis=wrist.clone().sub(elbow),length=axis.length();if(length<.00001)return {out,count:0};axis.normalize();
-   const a=new T.Vector3(0,0,1);if(Math.abs(a.dot(axis))>.92)a.set(0,1,0);a.addScaledVector(axis,-a.dot(axis)).normalize();const b=new T.Vector3().crossVectors(axis,a).normalize(),p=new T.Vector3();let count=0;
-   for(let i=0;i<pos.count;i++){
-     let w=0,u=0;for(let j=0;j<4;j++){const index=this.attributeComponent(indices,i,j),weight=this.normalizedWeight(weights,i,j);if(index===lower||index===hand)w+=weight;else if(index===upper)u+=weight;}
-     p.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix).sub(elbow);const t=p.dot(axis)/length;p.addScaledVector(axis,-t*length);
-     const radial=p.length(),angle=Math.atan2(p.dot(b),p.dot(a));
-     const valid=w>.20&&t>-.04&&t<1.10&&radial<length*.48&&radial>length*.025;
-     out[i*4]=Math.cos(angle);out[i*4+1]=Math.sin(angle);out[i*4+2]=t;out[i*4+3]=valid?Math.min(1,(w+u*.14)*2):0;
-     if(valid&&t>.12&&t<.96)count++;
+   const arms=[];for(const side of ["r","l"]){
+     const named=(name)=>bones.findIndex(b=>new RegExp("^"+name+"[_.-]?"+side+"$","i").test(b.name));
+     const lower=named("(lowerarm|forearm)"),hand=named("hand"),upper=named("upperarm");if(lower<0||hand<0)continue;
+     const elbow=bindOrigin(lower),wrist=bindOrigin(hand),axis=wrist.clone().sub(elbow),length=axis.length();if(length<.00001)continue;axis.normalize();
+     const a=new T.Vector3(0,0,1);if(Math.abs(a.dot(axis))>.92)a.set(0,1,0);a.addScaledVector(axis,-a.dot(axis)).normalize();const b=new T.Vector3().crossVectors(axis,a).normalize();
+     const related=new Set([lower,hand]);for(let j=0;j<bones.length;j++)if(new RegExp("^(lowerarm|forearm).*twist.*[_.-]?"+side+"$","i").test(bones[j].name))related.add(j);
+     arms.push({side,elbow,axis,length,a,b,related,upper});
    }
-   return {out,count};
+   const p=new T.Vector3(),v=new T.Vector3();let count=0,left=0;
+   for(let i=0;i<pos.count;i++){
+     p.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix);let best=0;
+     for(const arm of arms){let w=0,u=0;for(let j=0;j<4;j++){const index=this.attributeComponent(indices,i,j),weight=this.normalizedWeight(weights,i,j);if(arm.related.has(index))w+=weight;else if(index===arm.upper)u+=weight;}
+       v.copy(p).sub(arm.elbow);const t=v.dot(arm.axis)/arm.length;v.addScaledVector(arm.axis,-t*arm.length);
+       const radial=v.length(),angle=Math.atan2(v.dot(arm.b),v.dot(arm.a));if(w<=.18||t<-.10||t>1.08||radial>arm.length*.52||radial<arm.length*.018)continue;
+       const confidence=Math.min(1,(w+u*.14)*2);if(confidence<=best)continue;best=confidence;
+       out[i*4]=Math.cos(angle);out[i*4+1]=Math.sin(angle);out[i*4+2]=t;out[i*4+3]=arm.side==="r"?confidence:-confidence;
+     }
+     if(out[i*4+2]>.12&&out[i*4+2]<.96){if(out[i*4+3]>0)count++;else if(out[i*4+3]<0)left++;}
+   }
+   return {out,count,left};
  }
  inkTexture(kind){
    const key="tattoo-ink:"+kind;if(this.textures.has(key))return this.textures.get(key);
@@ -1330,8 +1339,8 @@ class FootballScene3D extends React.Component {
    for(const mat of mats){mat.vertexColors=false;mat.roughness=.79;mat.onBeforeCompile=shader=>{
      shader.uniforms.flTop={value:colors.top};shader.uniforms.flBottom={value:colors.bottom};shader.uniforms.flHair={value:colors.hair};shader.uniforms.flShoes={value:colors.shoes};shader.uniforms.flInkMap={value:this.inkTexture(st.tattoo)};shader.uniforms.flInkOn={value:st.tattoo==="none"?0:1};shader.uniforms.flShortSleeve={value:g.userData.inkPreview||!["starter","jacket"].includes(st.equipped.shirts)?1:0};
      shader.vertexShader="attribute vec4 flMask; attribute float flShoe; attribute vec4 flTattoo; varying vec4 vFlMask; varying float vFlShoe; varying vec4 vFlTattoo; varying vec2 vFlUv; varying vec3 vFlBody;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvFlMask=flMask;vFlShoe=flShoe;vFlTattoo=flTattoo;vFlUv=uv;vFlBody=position;");
-     shader.fragmentShader="uniform vec3 flTop; uniform vec3 flBottom; uniform vec3 flHair; uniform vec3 flShoes; uniform sampler2D flInkMap; uniform float flInkOn; uniform float flShortSleeve; varying vec4 vFlMask; varying float vFlShoe; varying vec4 vFlTattoo; varying vec2 vFlUv; varying vec3 vFlBody;\n"+shader.fragmentShader.replace("#include <map_fragment>","#include <map_fragment>\nfloat flLum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)); float flCloth=smoothstep(0.15,0.4,vFlMask.b); vec3 flTint=mix(flBottom,flTop,smoothstep(0.55,0.85,vFlMask.b)); vec3 flShaded=flTint*(0.48+flLum*1.25); diffuseColor.rgb=mix(diffuseColor.rgb,flShaded,flCloth*0.88); diffuseColor.rgb=mix(diffuseColor.rgb,flHair*(0.62+flLum),vFlMask.a*0.65); diffuseColor.rgb=mix(diffuseColor.rgb,flShoes*(0.6+flLum),vFlShoe*0.78); float flWeave=sin(vFlUv.x*1350.0+vFlUv.y*620.0)*sin(vFlUv.y*1320.0-vFlUv.x*600.0); float flAA=1.0-smoothstep(0.06,0.28,max(length(dFdx(vFlUv)),length(dFdy(vFlUv)))*40.0); float flDetail=1.0+flWeave*0.022*flCloth*flAA; diffuseColor.rgb*=flDetail; float arm=smoothstep(0.20,0.70,vFlTattoo.w)*smoothstep(0.02,0.12,vFlTattoo.z)*(1.0-smoothstep(0.91,1.04,vFlTattoo.z)); float sleeve=flShortSleeve*arm; vec3 exposedSkin=vec3(0.52,0.30,0.19)*(0.65+flLum*0.9); diffuseColor.rgb=mix(diffuseColor.rgb,exposedSkin,sleeve*flCloth); vec2 tattooUV=vec2(atan(vFlTattoo.y,vFlTattoo.x)/6.2831853+0.5,clamp(vFlTattoo.z,0.0,1.0)); vec4 ink=texture2D(flInkMap,tattooUV); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.019,0.027,0.024)*(0.7+flLum*0.5),ink.a*sleeve*flInkOn*0.96);").replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(vFlMask.r,0.22,0.95),0.79,smoothstep(0.15,0.4,vFlMask.b)*0.45);");
-   };mat.customProgramCacheKey=()=>"football-life-outfit-v61";mat.needsUpdate=true;}
+     shader.fragmentShader="uniform vec3 flTop; uniform vec3 flBottom; uniform vec3 flHair; uniform vec3 flShoes; uniform sampler2D flInkMap; uniform float flInkOn; uniform float flShortSleeve; varying vec4 vFlMask; varying float vFlShoe; varying vec4 vFlTattoo; varying vec2 vFlUv; varying vec3 vFlBody;\n"+shader.fragmentShader.replace("#include <map_fragment>","#include <map_fragment>\nfloat flLum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)); float flCloth=smoothstep(0.15,0.4,vFlMask.b); vec3 flTint=mix(flBottom,flTop,smoothstep(0.55,0.85,vFlMask.b)); vec3 flShaded=flTint*(0.48+flLum*1.25); diffuseColor.rgb=mix(diffuseColor.rgb,flShaded,flCloth*0.88); diffuseColor.rgb=mix(diffuseColor.rgb,flHair*(0.62+flLum),vFlMask.a*0.65); diffuseColor.rgb=mix(diffuseColor.rgb,flShoes*(0.6+flLum),vFlShoe*0.78); float flWeave=sin(vFlUv.x*1350.0+vFlUv.y*620.0)*sin(vFlUv.y*1320.0-vFlUv.x*600.0); float flAA=1.0-smoothstep(0.06,0.28,max(length(dFdx(vFlUv)),length(dFdy(vFlUv)))*40.0); float flDetail=1.0+flWeave*0.022*flCloth*flAA; diffuseColor.rgb*=flDetail; float arm=smoothstep(0.20,0.70,abs(vFlTattoo.w))*smoothstep(-0.02,0.09,vFlTattoo.z)*(1.0-smoothstep(0.92,1.04,vFlTattoo.z)); float sleeve=flShortSleeve*arm; vec3 exposedSkin=vec3(0.48,0.28,0.18)*(0.78+flLum*0.65); diffuseColor.rgb=mix(diffuseColor.rgb,exposedSkin,sleeve*flCloth); vec2 tattooUV=vec2(atan(vFlTattoo.y,vFlTattoo.x)/6.2831853+0.5,clamp(vFlTattoo.z,0.0,1.0)); vec4 ink=texture2D(flInkMap,tattooUV); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.019,0.027,0.024)*(0.7+flLum*0.5),ink.a*sleeve*step(0.01,vFlTattoo.w)*flInkOn*0.96);").replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(vFlMask.r,0.22,0.95),0.79,smoothstep(0.15,0.4,vFlMask.b)*0.45);");
+   };mat.customProgramCacheKey=()=>"football-life-outfit-v62";mat.needsUpdate=true;}
    model.userData.footballLifeOutfit=st;return true;
  }
  applyHeroHair(model){
@@ -1360,7 +1369,7 @@ class FootballScene3D extends React.Component {
  applyHeroPhysique(model){
    const fitness=this.props.s.fitness??60,amount=Math.max(-.025,Math.min(.055,(fitness-60)*.0014));
    if(Math.abs(amount)<.003)return;
-   model.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.getAttribute("position"),skin=o.geometry.getAttribute("skinIndex"),weight=o.geometry.getAttribute("skinWeight");if(!p||!skin||!weight||!o.skeleton)return;for(let i=0;i<p.count;i++){let w=0;for(let j=0;j<4;j++){const bone=o.skeleton.bones[this.attributeComponent(skin,i,j)];if(/^(spine|clavicle|upperarm|thigh)/i.test(bone?.name||""))w+=this.normalizedWeight(weight,i,j);}p.setX(i,p.getX(i)*(1+amount*Math.min(1,Math.max(0,w))));}p.needsUpdate=true;o.geometry.computeBoundingSphere();});
+   model.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.getAttribute("position"),skin=o.geometry.getAttribute("skinIndex"),weight=o.geometry.getAttribute("skinWeight");if(!p||!skin||!weight||!o.skeleton)return;for(let i=0;i<p.count;i++){let w=0;for(let j=0;j<4;j++){const bone=o.skeleton.bones[this.attributeComponent(skin,i,j)];if(/^(spine|clavicle|upperarm|thigh)/i.test(bone?.name||""))w+=this.normalizedWeight(weight,i,j);}p.setX(i,p.getX(i)*(1+amount*Math.min(1,Math.max(0,w))));}p.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();});
  }
  async visualLoader(){
    const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js"),import("https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/meshopt_decoder.module.js")]);await MeshoptDecoder.ready;return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -2386,23 +2395,46 @@ class FootballScene3D extends React.Component {
    return false;
  }
  tubeMesh(group,points,r,color,kind="chrome",target=null){
-   const T=this.T,curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),geo=new T.TubeGeometry(curve,24,r,10,false),m=new T.Mesh(geo,this.material(color,kind));group.add(m);m.castShadow=true;m.receiveShadow=true;if(target){m.userData.target=target;this.hits.push(m);}return m;
+   const T=this.T,curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),geo=new T.TubeGeometry(curve,Math.max(24,Math.min(96,points.length*3)),r,r>.012?16:10,false),m=new T.Mesh(geo,this.material(color,kind));group.add(m);m.castShadow=true;m.receiveShadow=true;if(target){m.userData.target=target;this.hits.push(m);}return m;
  }
  sculptedCushion(group,x,y,z,w,h,d,color,kind,target){
    const T=this.T,soft=["fabric","leather","quilted"].includes(kind),key="sculpted61:"+[w,h,d,kind].join(":");let geo=this.geoCache.get(key);if(!geo){geo=new T.SphereGeometry(1,soft?48:36,soft?32:24);const p=geo.attributes.position,pow=(v,n)=>Math.sign(v)*Math.pow(Math.abs(v),n);for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),fold=soft?1-.017*Math.pow(Math.sin(X*12+Z*5),2)*Math.pow(Math.abs(Y),3)-.010*Math.sin(Z*18+X*3)*Math.abs(X):1;p.setXYZ(i,pow(X,soft?.72:.54)*w/2*fold,pow(Y,soft?.60:.46)*h/2*fold,pow(Z,soft?.69:.52)*d/2*fold);}geo.computeVertexNormals();geo.computeBoundingSphere();this.geoCache.set(key,geo);}const m=new T.Mesh(geo,this.material(color,kind));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;group.add(m);if(target){m.userData.target=target;this.hits.push(m);}return m;
  }
+ // Lathe profiles represent actual rounded, spun metal rather than stacked cylinders.
+ turnedProfile62(g,profile,color,kind,t){
+   const T=this.T,key="lathe62:"+JSON.stringify(profile);let geo=this.geoCache.get(key);if(!geo){geo=new T.LatheGeometry(profile.map(p=>new T.Vector2(p[0],p[1])),64);geo.computeBoundingSphere();this.geoCache.set(key,geo);}const m=this.shape(g,geo,color,0,0,0,t,kind);m.castShadow=true;return m;
+ }
+ upholsteryPanel62(g,w,h,depth,color,t){
+   const T=this.T,key="salon-back62:"+[w,h,depth].join(":");let geo=this.geoCache.get(key);
+   if(!geo){geo=new T.SphereGeometry(1,56,40);const p=geo.attributes.position,pow=(v,n)=>Math.sign(v)*Math.pow(Math.abs(v),n);
+     for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),x=pow(X,.63)*w/2*(.86+.14*Math.cos(Y*1.3)),y=pow(Y,.58)*h/2,front=Z>0?1:0,bend=(X*X*.026-.008)*front,fold=front*.006*Math.pow(Math.sin(X*12+Y*3),2)*Math.pow(Math.abs(Y),4);p.setXYZ(i,x,y,pow(Z,.66)*depth/2+bend-fold);}geo.computeVertexNormals();geo.computeBoundingSphere();this.geoCache.set(key,geo);}
+   const m=this.shape(g,geo,color,0,0,0,t,"leather");m.castShadow=true;return m;
+ }
  buildPremiumSalonChair(g,t){
-   const T=this.T,leather="#2f3030",chrome="#d4d7d4",base="#8f9697";
-   const cyl=(y,r,h,color,kind)=>{const m=this.cyl(g,0,y,0,r,h,color,t);m.material=this.material(color,kind);return m;};
-   cyl(.045,.245,.055,base,"chrome");cyl(.075,.21,.03,chrome,"chrome");cyl(.18,.068,.20,chrome,"chrome");cyl(.29,.105,.065,base,"metal");
-   const seat=this.sculptedCushion(g,0,.395,.035,.51,.15,.46,leather,"leather",t);this.tubeMesh(g,[[-.235,.40,-.14],[-.245,.40,.12],[-.19,.40,.247],[0,.40,.265],[.19,.40,.247],[.245,.40,.12],[.235,.40,-.14]],.0055,"#5a5550","leather",t);
-   const back=this.sculptedCushion(g,0,.64,-.18,.49,.43,.12,leather,"quilted",t);back.rotation.x=-.10;for(let j=0;j<4;j++)for(let i=0;i<5;i++){const xx=(i-2)*.080+(j%2?.025:0),yy=.50+j*.082,button=this.ball(g,xx,yy,-.113+(yy-.64)*.10,.0065,"#44413c",t);button.material=this.material("#44413c","leather");}
+   const T=this.T,leather="#342d29",chrome="#d7d6d2",base="#8f9697",stitch="#776657";
+   this.turnedProfile62(g,[[0,.013],[.20,.013],[.226,.016],[.241,.024],[.245,.035],[.241,.045],[.229,.053],[.20,.061],[.13,.066],[.075,.072],[0,.072]],base,"chrome",t);
+   this.turnedProfile62(g,[[0,.068],[.073,.068],[.078,.081],[.072,.10],[.055,.108],[.055,.233],[.064,.244],[.064,.256],[.096,.269],[.096,.300],[0,.300]],chrome,"chrome",t);
+   this.sculptedCushion(g,0,.395,.035,.51,.15,.46,leather,"leather",t);
+   // Continuous piping around the seat and an inset seam on the front.
+   const pipe=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,pow=(v,n)=>Math.sign(v)*Math.pow(Math.abs(v),n);pipe.push([pow(Math.cos(a),.70)*.245,.405,.035+pow(Math.sin(a),.70)*.221]);}
+   this.tubeMesh(g,pipe,.0045,stitch,"leather",t);
+   const back=new T.Group();back.position.set(0,.64,-.18);back.rotation.x=-.10;g.add(back);this.upholsteryPanel62(back,.49,.43,.12,leather,t);
+   // Curved edge piping and subtle upholstered panels, kept on the tilted backrest.
+   const edging=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,pow=(v,n)=>Math.sign(v)*Math.pow(Math.abs(v),n);edging.push([pow(Math.cos(a),.70)*.221,pow(Math.sin(a),.70)*.205,.019]);}
+   this.tubeMesh(back,edging,.0038,stitch,"leather",t);
+   for(const x of [-.125,.125]){const seam=[];for(let i=0;i<=12;i++){const y=-.155+i*.31/12;seam.push([x*(1-.12*Math.abs(y)/.155),y,.055-.013*Math.pow(Math.abs(y)/.155,4)]);}this.tubeMesh(back,seam,.0027,"#68584c","leather",t);}
    this.sculptedCushion(g,0,.87,-.20,.26,.12,.10,leather,"leather",t);
-   for(const side of [-1,1]){this.tubeMesh(g,[[side*.20,.33,-.18],[side*.266,.38,-.16],[side*.28,.51,-.08],[side*.28,.51,.15],[side*.23,.37,.22]],.019,chrome,"chrome",t);
-      this.sculptedCushion(g,side*.26,.53,.035,.10,.065,.37,leather,"leather",t);
-      this.tubeMesh(g,[[side*.14,.33,.15],[side*.17,.25,.25],[side*.17,.16,.32]],.016,chrome,"chrome",t);}
-   const rest=this.softbox(g,0,.16,.32,.32,.04,.16,leather,t,"metal");for(let j=0;j<5;j++)this.box(g,0,.184,.259+j*.026,.27,.005,.009,chrome,t,"chrome");
+   for(const side of [-1,1]){
+     this.tubeMesh(g,[[side*.20,.33,-.18],[side*.266,.38,-.16],[side*.28,.51,-.08],[side*.28,.51,.15],[side*.23,.37,.22]],.019,chrome,"chrome",t);
+     this.sculptedCushion(g,side*.26,.53,.035,.10,.065,.37,leather,"leather",t);
+     this.tubeMesh(g,[[side*.14,.33,.15],[side*.17,.25,.25],[side*.17,.16,.32]],.016,chrome,"chrome",t);
+   }
+   this.softbox(g,0,.16,.32,.32,.04,.16,leather,t,"metal");for(let j=0;j<5;j++)this.box(g,0,.184,.259+j*.026,.27,.005,.009,chrome,t,"chrome");
    for(const x of [-.075,.075])this.box(g,x,.78,-.20,.014,.15,.014,chrome,t,"chrome");
+   // Pump lever, hinge caps and small polished brackets.
+   this.tubeMesh(g,[[.064,.19,-.02],[.13,.16,-.075],[.21,.15,-.11]],.009,chrome,"chrome",t);
+   this.sculptedCushion(g,.215,.15,-.11,.072,.028,.052,"#343331","leather",t);
+   for(const side of [-1,1]){const pin=this.cyl(g,side*.25,.39,-.15,.036,.023,chrome,t);pin.rotation.z=Math.PI/2;pin.material=this.material(chrome,"chrome");}
  }
  // 0.47 soft furniture and physical profiles.
  fittedBed47(g,med,o,wood,a,cream,steel,t){
@@ -2497,7 +2529,7 @@ class FootballScene3D extends React.Component {
      else if(type==="lockers"){q(0,.58,0,w,1.16,.52,a);for(const x of [-.14,.14]){b(x,.60,.27,.25,1.02,.035,steel);for(let j=0;j<3;j++)b(x,.92+j*.055,.294,.13,.018,.012,ink);b(x+.07,.57,.30,.025,.12,.018,ink);}}
      else{b(0,.59,-.19,w,1.18,.06,wood);for(const x of [-w*.48,w*.48])b(x,.59,0,.04,1.18,.42,wood);for(let j=0;j<4;j++){b(0,.08+j*.28,0,w,.035,.43,wood);for(let i=0;i<6;i++){const x=(i-2.5)*.112,col=palette[(i+j*2)%6];if(type==="marketRack"){q(x,.19+j*.28,.025,.088,.16,.16,col);b(x,.19+j*.28,.11,.06,.05,.006,cream);}else{const news=type==="newsRack";b(x,.20+j*.28,.04,.095,news?.21:.19,news?.035:.14,col);b(x,.24+j*.28,news?.065:.115,.078,.036,.008,cream);if(news){b(x,.17+j*.28,.066,.07,.06,.009,palette[(i+3)%6]);}}}}}}
    else if(type==="bigScreen"||type==="stage"){b(0,.08,.02,3.0,.16,.34,ink);if(type==="bigScreen"){screen(2.85,1.05,.83,-.10);const film=new T.Mesh(new T.PlaneGeometry(2.78,1.01),new T.MeshStandardMaterial({map:this.editorialTexture("AURORA CINEMA",interiorSeed(this.props.s),"poster"),emissive:"#a8b6c4",emissiveIntensity:.17,roughness:.85}));film.position.set(0,.83,-.045);g.add(film);const band=b(0,1.40,-.08,3.0,.08,.12,"#c64c58");}else{b(0,.23,0,2.9,.30,.37,wood);for(const x of [-1.34,1.34])for(let i=0;i<4;i++)q(x+(i-1.5)*.075,.82,-.10,.095,1.12,.15,"#a54959","fabric");b(0,1.34,-.1,2.90,.12,.18,"#a54959");}}
-   else if(type==="salonChair"){this.buildPremiumSalonChair(g,t);this.furnitureSlots.push({group:g,name:"ph:BarberShopChair_01",w:.69,h:.86,d:.88,old:g.children.slice(),target:t});}
+   else if(type==="salonChair"){this.buildPremiumSalonChair(g,t);}
    else if(type==="cinemaSeat"||type==="benchSeat"||type==="sofa"){const cinema=type==="cinemaSeat",salon=type==="salonChair",w=cinema?.49:salon?.56:type==="sofa"?1.0:.76,col=cinema?"#a54559":salon?ink:o.premium?"#587e83":a;if(salon){const base=c(0,.075,0,.24,.055,"#a6afb1");base.material=this.material("#a6afb1","chrome");const piston=c(0,.23,0,.065,.30,steel);piston.material=this.material(steel,"chrome");q(0,.19,.28,.31,.06,.21,ink,"metal");for(const x of [-.25,.25]){b(x,.33,.06,.035,.28,.045,steel,"chrome");b(x,.19,.26,.035,.16,.035,steel,"chrome");}}else for(const x of [-w*.38,w*.38])b(x,.09,0,.05,.18,.35,ink);const y=salon?.43:.23;this.sculptedCushion(g,0,y,0,w,.18,.44,col,"fabric",t);this.sculptedCushion(g,0,y+.23,cinema?.20:-.20,w,.46,.12,col,cinema?"fabric":"quilted",t);for(const x of [-w*.44,w*.44])this.sculptedCushion(g,x,y+.12,0,.085,.12,.43,col,"fabric",t);if(salon||cinema){for(let i=-2;i<=2;i++){b(i*w*.15,y+.23,cinema?.13:-.13,.004,.35,.006,"#4a4643","fabric");if(salon)this.ball(g,i*w*.15,y+.30,-.129,.008,"#77716b",t);}}if(cinema)for(const x of [-w*.44,w*.44])c(x,y+.19,.10,.035,.018,ink);if(salon){q(0,.82,-.20,.24,.12,.10,col,"leather");for(const x of [-.13,.13])b(x,.76,-.20,.018,.13,.018,steel,"chrome");}}
    else if(type==="schoolDesk"){desk(Math.min(.9,o.foot[0]*1.8),.42);chair(0,.22,Math.PI,"#728b91");b(-.10,.45,-.04,.18,.025,.18,cream);b(.13,.46,-.04,.12,.03,.15,a);}
    else if(type==="board"){b(0,.86,0,2.16,.77,.07,wood);b(0,.86,.046,2.05,.66,.025,"#42665d");for(let j=0;j<4;j++)b(-.46+j*.28,.93-j%2*.16,.066,.20,.015,.01,"#f0ebdd");b(0,.49,.09,2.15,.045,.12,wood);}
@@ -3174,7 +3206,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.61'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.62'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -3204,7 +3236,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.61':'?v=0.61&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.62':'?v=0.62&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1]+(st.tattoo!=='none'&&['starter','jacket'].includes(st.equipped.shirts)?' · Coperto dalle maniche: indossa una T-shirt per vederlo. Nello studio tattoo l’avambraccio viene scoperto per l’anteprima.':''))),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -3344,7 +3376,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.61"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.62"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
