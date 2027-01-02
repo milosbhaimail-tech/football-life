@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 0.93 — landscape-first touch layout */
+/* Alpha 0.94 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -1825,18 +1825,20 @@ class FootballScene3D extends React.Component {
    if(sport){for(const x of [-4.2,4.2]){this.facadeSign(g,"AURORA SPORT",x,.86,-4.05,1.55,.28,target);b(x,.42,-4.10,.10,.80,.08,"#49636a","metal");}}
  }
  landscapeHeight79(a,t){
- const wave=(Math.sin(a*5+.9)*.45+Math.sin(a*9-1.6)*.24+Math.sin(a*17+.4)*.13+Math.sin(a*31-2)*.07),crest=.52+.34*Math.sin(a*3+1.6)+wave;
- return Math.max(0,Math.sin(t*Math.PI)*Math.max(1.8,5.9+crest*5.7)+t*1.1);
+ const ridge=.52+.31*Math.sin(a*3+1.6)+.28*Math.sin(a*5+.9)+.17*Math.sin(a*9-1.6)+.095*Math.sin(a*17+.4)+.04*Math.sin(a*31-2);
+ const near=Math.sin(Math.PI*t)*Math.max(1.7,4.7+ridge*5.2),far=Math.pow(Math.sin(Math.PI*t),2)*Math.max(0,3.8*Math.sin(a*2.7+t*2.8+1.2));
+ const gullies=.40*Math.sin(a*47+t*13)*Math.sin(t*Math.PI)**2+.22*Math.sin(a*83-t*21)*Math.sin(t*Math.PI);
+ return Math.max(0,near+far+gullies+t*.8);
  }
  distantLandscape(){
- const T=this.T,N=192,R=20,cx=(WORLD_W-1)/2,cz=(WORLD_H-1)/2,vertices=[],colors=[],indices=[],color=new T.Color(),base=new T.Color("#677e59"),rock=new T.Color("#a5a89b"),forest=new T.Color("#435f45");
- for(let j=0;j<=R;j++){const t=j/R;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,rx=35+t*32,rz=27+t*31,h=this.landscapeHeight79(a,t),variation=.25*Math.sin(a*61+t*39)*Math.sin(t*Math.PI),y=-.3+h+variation;vertices.push(cx+Math.cos(a)*rx,y,cz+Math.sin(a)*rz);
- const wooded=.5+.5*Math.sin(a*37+t*18)*Math.cos(a*19-t*27),stony=Math.max(0,Math.min(.6,(h-5.8)/6));color.copy(base).lerp(forest,wooded*.55).lerp(rock,stony).multiplyScalar(.92+.10*Math.sin(a*73+t*49));colors.push(color.r,color.g,color.b);}}
- for(let j=0;j<R;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;indices.push(a,b,a+1,b,b+1,a+1);}
+ const T=this.T,N=256,R=28,cx=(WORLD_W-1)/2,cz=(WORLD_H-1)/2,vertices=[],colors=[],indices=[],color=new T.Color(),base=new T.Color("#768562"),rock=new T.Color("#a1a39a"),forest=new T.Color("#455d46"),soil=new T.Color("#8c846d");
+ const point=(a,t)=>[cx+Math.cos(a)*(35+t*32),this.landscapeHeight79(a,t)-.3,cz+Math.sin(a)*(27+t*31)];
+ for(let j=0;j<=R;j++){const t=j/R;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,p=point(a,t),h=p[1]+.3,slope=Math.abs(this.landscapeHeight79(a+.006,t)-this.landscapeHeight79(a-.006,t))/.012/40;
+ const wooded=.5+.5*Math.sin(a*37+t*18)*Math.cos(a*19-t*27),stony=Math.min(.76,Math.max(0,(h-5.3)/8)+Math.max(0,slope-.30)*.42);vertices.push(...p);color.copy(base).lerp(forest,wooded*.64).lerp(soil,Math.max(0,.15-.1*wooded)).lerp(rock,stony).multiplyScalar(.91+.10*Math.sin(a*73+t*49));colors.push(color.r,color.g,color.b);}}
+ for(let j=0;j<R;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;indices.push(a,a+1,b,b,a+1,b+1);}
  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();this.scene.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide})));
- // Low-cost distant woodland silhouettes, placed directly on the same terrain.
- const count=540,trees=new T.InstancedMesh(new T.ConeGeometry(1,1,7),new T.MeshStandardMaterial({color:"#ffffff",roughness:1}),count),o=new T.Object3D();let seed=79;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
- for(let i=0;i<count;i++){const a=rand()*Math.PI*2,t=.12+rand()*.63,h=this.landscapeHeight79(a,t),s=.16+rand()*.26;o.position.set(cx+Math.cos(a)*(35+t*32),h-.3+s*.65,cz+Math.sin(a)*(27+t*31));o.scale.set(s,s*(2.2+rand()),s);o.rotation.y=rand()*6.28;o.updateMatrix();trees.setMatrixAt(i,o.matrix);trees.setColorAt(i,color.set(["#526b47","#627b50","#465c45","#79875d"][i%4]));}trees.instanceMatrix.needsUpdate=true;trees.computeBoundingSphere();this.scene.add(trees);
+ const count=920,mat=new T.MeshStandardMaterial({color:"#ffffff",roughness:1}),conifer=new T.InstancedMesh(new T.ConeGeometry(1,1,7),mat,460),broad=new T.InstancedMesh(new T.IcosahedronGeometry(.5,0),mat,460),o=new T.Object3D();let seed=94;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ for(let i=0;i<count;i++){const cluster=Math.floor(i/23),a=(cluster*.61803398875%1)*Math.PI*2+(rand()-.5)*.24,t=.12+((cluster*.381966%1)*.58)+(rand()-.5)*.11,p=point(a,t),s=.13+rand()*.21,evergreen=i%2===0,mesh=evergreen?conifer:broad;o.position.set(p[0],p[1]+s*(evergreen?1.15:.75),p[2]);o.scale.set(s*(evergreen?.80:1.75),s*(evergreen?2.45:2.1),s*(evergreen?.80:1.75));o.rotation.set(0,rand()*6.28,0);o.updateMatrix();mesh.setMatrixAt(Math.floor(i/2),o.matrix);mesh.setColorAt(Math.floor(i/2),color.set(["#526b47","#627b50","#465c45","#79875d"][i%4]));}for(const m of [conifer,broad]){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();this.scene.add(m);}
  }
 
  // 0.51: different building volumes, palettes and architectural grammar for each residential class.
@@ -1983,7 +1985,7 @@ class FootballScene3D extends React.Component {
    this.nightPoolAt={x:Infinity,z:Infinity};
  }
  updateAtmosphere(hour,daylight,twilight,night,inside,t,quality){
-   const nightMix=Math.max(0,Math.min(1,(.25-daylight)/.25));if(this.windUniform)this.windUniform.value=t*.001;
+   const nightMix=Math.max(0,Math.min(1,(.25-daylight)/.25));if(this.windUniform)this.windUniform.value=t*.001;if(!inside&&this.clouds)this.clouds.rotation.y=t*.000004;
    if(inside)this.ambient.color.set("#e5e9f4");else this.ambient.color.set("#dcefff").lerp(new this.T.Color("#f5d6ba"),twilight*.72).lerp(new this.T.Color("#8ca8db"),nightMix);
    this.ambient.groundColor.set(inside?"#c1a68b":"#8c8875");
    if(!inside){
@@ -2083,7 +2085,7 @@ class FootballScene3D extends React.Component {
    for(let x=0;x<WORLD_W;x++)for(let z=0;z<WORLD_H;z++){if(places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="stadium"?4:p.type==="pitch"?1.8:1)))continue;if(vertical.includes(x)||horizontal.includes(z)||lotCollision(places,x+.12,z-.15,.19))continue;if((x*13+z*7)%(z>=24&&x<30?5:11)===0){const g=new T.Group();g.position.set(x,0,z);this.scene.add(g);this.blocks.push({g,x,z});this.tree(.12,-.15,g,(x>=20?7.2:5.8)/M);}}
  }
  addGreenery(places,vertical,horizontal){
-   const T=this.T;const geo=this.grassTuftGeometry();const mat=new T.MeshStandardMaterial({color:"#a1b77b",vertexColors:true,roughness:1,side:T.DoubleSide});
+   const T=this.T;const geo=this.grassTuftGeometry();const mat=new T.MeshStandardMaterial({color:"#a1b77b",vertexColors:true,roughness:1,side:T.DoubleSide});mat.onBeforeCompile=s=>{s.uniforms.flWind=this.windUniform;s.vertexShader="uniform float flWind;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nfloat tip=position.y*position.y*24.0; transformed.x+=tip*sin(flWind*1.6+instanceMatrix[3].x*2.0+instanceMatrix[3].z); transformed.z+=tip*cos(flWind*1.1+instanceMatrix[3].z*2.0);");};mat.customProgramCacheKey=()=>"grass94";
    let seed=43;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296),dummy=new T.Object3D();
    for(let bx=0;bx<WORLD_W;bx+=8)for(let bz=0;bz<WORLD_H;bz+=8){const coords=[];for(let n=0;n<360;n++){const x=bx+rand()*Math.min(8,WORLD_W-bx)-.5,z=bz+rand()*Math.min(8,WORLD_H-bz)-.5;if(lotCollision(places,x,z,.13)||Math.abs(x-Math.round(x))<.095||Math.abs(z-Math.round(z))<.095||vertical.some(q=>Math.abs(x-q)<.29)||horizontal.some(q=>Math.abs(z-q)<.29)||places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="largePitch"?1.8:.70)))continue;coords.push([x,z,rand()*6.28,.6+rand()*.65,rand()]);}if(!coords.length)continue;
      const g=new T.Group(),cx=bx+4,cz=bz+4;g.position.set(cx,0,cz);const mesh=new T.InstancedMesh(geo,mat,coords.length);coords.forEach(([x,z,a,k,c],i)=>{dummy.position.set(x-cx,0,z-cz);dummy.rotation.set(0,a,0);dummy.scale.set(k,k,k);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color().setRGB(.65+c*.25,.80+c*.18,.55+c*.25));});mesh.instanceMatrix.needsUpdate=true;g.add(mesh);this.scene.add(g);this.blocks.push({g,x:cx,z:cz,grass:true});}
@@ -3354,7 +3356,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.93'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.94'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -3386,7 +3388,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,!l.inside&&!u.sheet&&!u.cityMap&&!u.testPanel&&h(MiniMap89,{app,s}),objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.93':'?v=0.93&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,!l.inside&&!u.sheet&&!u.cityMap&&!u.testPanel&&h(MiniMap89,{app,s}),objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.94':'?v=0.94&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1]+(st.tattoo!=='none'&&['starter','jacket'].includes(st.equipped.shirts)?' · Coperto dalle maniche: indossa una T-shirt per vederlo. Nello studio tattoo l’avambraccio viene scoperto per l’anteprima.':''))),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -3526,7 +3528,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.93"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.94"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
