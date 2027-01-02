@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 0.83 — landscape-first touch layout */
+/* Alpha 0.84 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -1050,6 +1050,9 @@ class FootballScene3D extends React.Component {
    for(const [name,action] of Object.entries(d.actions)){action.setEffectiveWeight(d.weights[name]/Math.max(.001,total));if(name==="idle")action.setEffectiveTimeScale(1);else{action.time=((d.phase+(d.phaseOffset[name]||0))%1)*action.getClip().duration;action.setEffectiveTimeScale(0);}}
    d.mix.update(dt);
  }
+ async localHero84(){
+ if(!this.localHeroPromise84)this.localHeroPromise84=fetch("./assets/characters/young-hero.json?v=84").then(r=>{if(!r.ok)throw Error("Local hero "+r.status);return r.json();}).then(p=>{if(p.license!=="CC0 1.0"||!p.model?.startsWith("Z2xURg")||!p.albedo?.startsWith("UklGR")||!p.normal?.startsWith("UklGR"))throw Error("Invalid local hero manifest");return p;}).catch(e=>{this.localHeroPromise84=null;throw e;});return this.localHeroPromise84;
+ }
  async attachDetailed(g,lib,key,scene){
    let model,source,albedo,normal,material,attached=false;
    try{
@@ -1058,14 +1061,14 @@ class FootballScene3D extends React.Component {
      const p=lib[key];let result;
      if(key==="youngHero"){
        const id="characters/m-young-caucasian",loadTexture=async(path,color)=>{const tex=await this.visualFile(path,url=>new this.T.TextureLoader().loadAsync(url));tex.flipY=false;tex.colorSpace=color?this.T.SRGBColorSpace:this.T.NoColorSpace;tex.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());return tex;};
-       [result,albedo,normal]=await Promise.all([this.visualFile(id+".glb",url=>lib.loader.loadAsync(url)),loadTexture(id+".webp",true),loadTexture(id+"_n.webp",false).catch(()=>null)]);
+       try{const local=await this.localHero84();[result,albedo,normal]=await Promise.all([this.parseDetail(lib.loader,local),this.detailTexture(local.albedo,true),this.detailTexture(local.normal,false).catch(()=>null)]);}catch(localError){console.warn("Local hero failed; using original source",localError);[result,albedo,normal]=await Promise.all([this.visualFile(id+".glb",url=>lib.loader.loadAsync(url)),loadTexture(id+".webp",true),loadTexture(id+"_n.webp",false).catch(()=>null)]);}
      }else{result=await this.parseDetail(lib.loader,p);albedo=await this.detailTexture(p.albedo,true);normal=await this.detailTexture(p.normal,false);}
      model=result.scene;const motion=await this.parseDetail(lib.loader,lib.animations);source=motion.scene;
      if(this.dead||this.scene!==scene)return;
      const T=this.T;material=this.safeMobile&&g.userData.hero?new T.MeshBasicMaterial({map:albedo,color:0xffffff,alphaTest:.5,side:T.DoubleSide,toneMapped:false}):new T.MeshStandardMaterial({map:albedo,normalMap:normal,normalScale:new T.Vector2(.55,.55),roughness:.82,metalness:0,alphaTest:.5,side:T.DoubleSide,envMapIntensity:.57,emissive:g.userData.hero?0xffffff:0x000000,emissiveMap:g.userData.hero?albedo:null,emissiveIntensity:g.userData.hero?.16:0});
      const lods=[],oldMaterials=new Set();model.traverse(o=>{if(o.isMesh){if(o.material)oldMaterials.add(o.material);o.material=material;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;lods.push(o);}});
      oldMaterials.forEach(m=>m.dispose());
-     if(lods.length!==3||!lods.some(o=>o.name==="lod0"&&o.isSkinnedMesh))throw Error("Missing model LODs");
+     if(!lods.some(o=>o.name==="lod0"&&o.isSkinnedMesh)||(!g.userData.hero&&lods.length!==3))throw Error("Missing model LODs");
      const driver=this.createRigDriver(model,source,motion.animations,!!g.userData.hero);
      model.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(model),raw=bb.max.y-bb.min.y;if(Number.isFinite(raw)&&raw>.01){const target=g.userData.personHeight/g.userData.metres/g.userData.model.scale.y;model.scale.setScalar(target/raw);model.position.y=-bb.min.y*target/raw;}else throw Error("Invalid avatar bounds");const original=g.userData.model.children.slice();
      g.userData.model.add(model);
@@ -1355,9 +1358,9 @@ class FootballScene3D extends React.Component {
  heroLighting77(mat){
  const T=this.T,uniforms=this.heroLight77={direction:{value:new T.Vector3(-.4,.8,.4).normalize()},strength:{value:.65}};const previous=mat.onBeforeCompile;
  mat.onBeforeCompile=shader=>{previous(shader);shader.uniforms.flHeroDirection=uniforms.direction;shader.uniforms.flHeroStrength=uniforms.strength;
- shader.vertexShader="varying vec3 vFlHeroNormal;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvFlHeroNormal=normalize(normalMatrix*normal);");
+ shader.vertexShader="varying vec3 vFlHeroNormal;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvFlHeroNormal=normalize(normalMatrix*normal);\n#if defined( USE_SKINNING ) || defined( USE_ENVMAP )\nvFlHeroNormal=normalize(transformedNormal);\n#endif");
  shader.fragmentShader="varying vec3 vFlHeroNormal; uniform vec3 flHeroDirection; uniform float flHeroStrength;\n"+shader.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\nfloat flHeroDot=dot(normalize(vFlHeroNormal),normalize(flHeroDirection)); float flHeroShade=mix(0.76,1.14,smoothstep(-0.45,0.88,flHeroDot)); diffuseColor.rgb*=mix(1.0,flHeroShade,flHeroStrength);");
- };mat.customProgramCacheKey=()=>"football-life-outfit-mobile-light77";mat.needsUpdate=true;
+ };mat.customProgramCacheKey=()=>"football-life-outfit-mobile-light84";mat.needsUpdate=true;
  }
  updateHeroLight77(inside,daylight){
  const u=this.heroLight77;if(!u||!this.camera||!this.sun)return;this.camera.updateMatrixWorld();u.direction.value.copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);u.strength.value=inside?.60:Math.max(.35,Math.min(.95,.40+daylight*.55));
@@ -3311,7 +3314,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.83'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.84'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -3341,7 +3344,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.83':'?v=0.83&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.84':'?v=0.84&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1]+(st.tattoo!=='none'&&['starter','jacket'].includes(st.equipped.shirts)?' · Coperto dalle maniche: indossa una T-shirt per vederlo. Nello studio tattoo l’avambraccio viene scoperto per l’anteprima.':''))),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -3481,7 +3484,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.83"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.84"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
