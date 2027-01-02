@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 1.02 — landscape-first touch layout */
+/* Alpha 1.03 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -859,16 +859,65 @@ class FootballScene3D extends React.Component {
    }
    const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(verts,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere();this.geoCache.set(key,geo);return geo;
  }
+ // Alpha 1.03: original procedural botanical species, shared tapered wood meshes and two crown LODs.
+ botanical103(type,variant){
+   const key="botanical103:"+type+":"+variant;if(this.geoCache.has(key))return this.geoCache.get(key);
+   const T=this.T,verts=[],uv=[],idx=[],clusters=[];
+   let seed=3819+type*971+variant*131;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+   // All dimensions in local tree units, with the original placement and ground footprint preserved.
+   const specs=[
+     {h:1.04,spread:.48,trunk:.065,base:.43,tiers:4,limbs:11,palette:["#416944","#547d46","#759451","#96a963"],bark:"#7b6a51"},
+     {h:1.24,spread:.25,trunk:.044,base:.29,tiers:6,limbs:13,palette:["#365644","#4a6a4b","#628159","#78966a"],bark:"#786b57"},
+     {h:.92,spread:.57,trunk:.076,base:.37,tiers:3,limbs:10,palette:["#4c6350","#6d8767","#8da18a","#a7b49b"],bark:"#817766"},
+     {h:1.17,spread:.41,trunk:.052,base:.39,tiers:5,limbs:12,palette:["#546640","#71864b","#95a45e","#b0b875"],bark:"#8c7c62"}
+   ],s=specs[type],bend=(rnd()-.5)*.11;
+   const stemAt=t=>[bend*t*t,s.h*t,Math.sin(t*2.7+variant)*.035*t];
+   // A continuous tapered, noncircular bark surface around each curved axis; no tube end caps are needed at hidden joints.
+   const tube=(points,r0,r1,sides)=>{const first=verts.length/3;
+     for(let j=0;j<points.length;j++){const p=points[j],a=points[Math.max(0,j-1)],b=points[Math.min(points.length-1,j+1)],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],d=Math.hypot(dx,dy,dz)||1;
+       const tx=dx/d,ty=dy/d,tz=dz/d,ref=Math.abs(ty)>.92?[1,0,0]:[0,1,0];
+       let ux=ty*ref[2]-tz*ref[1],uy=tz*ref[0]-tx*ref[2],uz=tx*ref[1]-ty*ref[0],n=Math.hypot(ux,uy,uz)||1;ux/=n;uy/=n;uz/=n;
+       const vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux,t=j/(points.length-1),r=r0*Math.pow(1-t,1.1)+r1*t;
+       for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2,rr=r*(1+.09*Math.sin(a*3+variant)+.04*Math.cos(a*5+j*.7));verts.push(p[0]+rr*(ux*Math.cos(a)+vx*Math.sin(a)),p[1]+rr*(uy*Math.cos(a)+vy*Math.sin(a)),p[2]+rr*(uz*Math.cos(a)+vz*Math.sin(a)));uv.push(k/sides,t*2);}
+     }for(let j=0;j<points.length-1;j++)for(let k=0;k<sides;k++){const a=first+j*(sides+1)+k,b=a+sides+1;idx.push(a,a+1,b,a+1,b+1,b);}
+   };
+   tube(Array.from({length:10},(_,i)=>stemAt(i/9)),s.trunk,.005,12);
+   for(let j=0;j<5;j++){const a=j*Math.PI*2/5+variant*.4; tube([[Math.cos(a)*s.trunk*1.6,.004,Math.sin(a)*s.trunk*1.6],[Math.cos(a)*s.trunk*.65,.044,Math.sin(a)*s.trunk*.65],[0,.16,0]],.018,.010,6);}
+   for(let j=0;j<s.limbs;j++){
+     const a=j*2.399963+variant*.77+(rnd()-.5)*.32,t=s.base+(j%s.tiers)/(s.tiers-1)*(.78-s.base),root=stemAt(t);
+     const upper=(t-s.base)/(.78-s.base),reach=s.spread*(.94-upper*.39)*(.80+rnd()*.27),rise=(type===1?.19:.25)*(1-.32*upper),ca=Math.cos(a),sa=Math.sin(a);
+     const tip=[root[0]+ca*reach,root[1]+rise,root[2]+sa*reach];
+     tube([root,[root[0]+ca*reach*.28,root[1]+rise*.20,root[2]+sa*reach*.28],[root[0]+ca*reach*.68,root[1]+rise*.70,root[2]+sa*reach*.68],tip],s.trunk*(.40-.17*upper),.004,8);
+     for(const side of [-1,1]){const angle=a+side*(.66+rnd()*.38),fork=[root[0]+ca*reach*.61,root[1]+rise*.57,root[2]+sa*reach*.61],twig=[fork[0]+Math.cos(angle)*reach*.42,fork[1]+rise*.50,fork[2]+Math.sin(angle)*reach*.42];tube([fork,[(fork[0]+twig[0])*.5,(fork[1]+twig[1])*.5,(fork[2]+twig[2])*.5],twig],.010,.002,5);
+       clusters.push({x:twig[0],y:twig[1],z:twig[2],a:angle,k:(type===1?.145:.19)*(1-.24*upper)*(.87+rnd()*.24),shade:(j+side+4)%4});}
+     clusters.push({x:tip[0],y:tip[1],z:tip[2],a,k:(type===1?.17:.23)*(1-.22*upper),shade:j%4});
+   }
+   for(let j=0;j<5;j++){const a=j*2.399963,p=stemAt(.78+j*.041);clusters.push({x:p[0]+Math.cos(a)*s.spread*.13,y:p[1],z:p[2]+Math.sin(a)*s.spread*.13,a,k:type===1?.15:.19,shade:(j+1)%4});}
+   const wood=new T.BufferGeometry();wood.setAttribute("position",new T.Float32BufferAttribute(verts,3));wood.setAttribute("uv",new T.Float32BufferAttribute(uv,2));wood.setIndex(idx);wood.computeVertexNormals();wood.computeBoundingSphere();
+   const model={wood,clusters,palette:s.palette,bark:s.bark};this.geoCache.set(key,model);return model;
+ }
  tree(x,z,parent=this.scene,scale=1){
    const T=this.T,g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(scale);parent.add(g);
-   const type=Math.abs(Math.round((parent.position.x+x)*107+(parent.position.z+z)*71))%4;this.contact(g,0,0,.33,.28);
-   this.profile(g,[[0,.080,.073],[.055,.065,.060],[.18,.047,.042],[.40,.035,.032],[.62,.022,.021],[.89,.009,.009]],"#75604a",null,"wood",18);
-   const branchKey="treebranch47";let branchGeo=this.geoCache.get(branchKey);if(!branchGeo){const curve=new T.CatmullRomCurve3([new T.Vector3(0,0,0),new T.Vector3(.07,.12,0),new T.Vector3(.15,.23,.015),new T.Vector3(.23,.29,.025)]);branchGeo=new T.TubeGeometry(curve,10,.012,6,false);this.geoCache.set(branchKey,branchGeo);}
-   const branches=new T.InstancedMesh(branchGeo,this.material("#78644e","wood"),12),bd=new T.Object3D();for(let i=0;i<12;i++){const a=i*2.399963;bd.position.set(0,.35+(i%7)*.055,0);bd.rotation.set(0,a,.13*Math.sin(a));const s=i<7?1.1+(i%3)*.15:.60+(i%3)*.12;bd.scale.set(s,s,s);bd.updateMatrix();branches.setMatrixAt(i,bd.matrix);}branches.instanceMatrix.needsUpdate=true;branches.castShadow=true;g.add(branches);
-   // 24 clusters share one geometry; foliage uses one draw call per tree.
-   const geo=this.foliageGeometry(76);if(!this.leafMaterial){this.leafMaterial=new T.MeshStandardMaterial({color:"#ffffff",vertexColors:true,side:T.DoubleSide,roughness:.88});this.leafMaterial.onBeforeCompile=shader=>{shader.uniforms.flWind=this.windUniform;shader.vertexShader="uniform float flWind;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed.x+=sin(flWind*1.35+position.y*3.0+position.z*2.0)*0.018; transformed.z+=cos(flWind*0.93+position.x*5.0)*0.012;");};this.leafMaterial.customProgramCacheKey=()=>"football-leaf-cluster-v83";}
-   const crown=new T.InstancedMesh(geo,this.leafMaterial,36),dummy=new T.Object3D(),palette=type===3?["#657b43","#83964e","#a4ad66","#4a6942"]:type===1?["#3e6650","#527d59","#70936b","#365b45"]:["#4d7750","#648b50","#91a85d","#3d6947"];g.add(crown);crown.castShadow=true;crown.receiveShadow=true;
-   for(let i=0;i<36;i++){const a=i*2.399963,r=i===0?0:i<12?.12+(i%3)*.045:i<26?.24+(i%3)*.027:.34+(i%3)*.018,y=i<12?.85+(i%3)*.12:i<26?.72+(i%4)*.085:.65+(i%5)*.045;const spread=type===2?1.28:type===1?.73:1.04;dummy.position.set(Math.cos(a)*r*spread,y+(type===1?i*.012:0)+Math.sin(a*2.7)*.055,Math.sin(a)*r*spread);const k=i<12?.28:i<26?.23:.15;dummy.scale.set(k*(type===1?.83:type===2?1.17:1),k*(type===1?1.38:type===2?.86:1),k);dummy.rotation.set(.16*Math.sin(a),a,.12*Math.cos(a));dummy.updateMatrix();crown.setMatrixAt(i,dummy.matrix);crown.setColorAt(i,new T.Color(palette[i%4]));}crown.instanceMatrix.needsUpdate=true;const far=new T.InstancedMesh(this.foliageGeometry(18),this.leafMaterial,36);far.instanceMatrix=crown.instanceMatrix;far.instanceColor=crown.instanceColor;far.castShadow=false;far.receiveShadow=true;far.visible=false;g.add(far);this.foliageLOD.push({g,near:crown,far,branches});
+   const wx=parent.position.x+x,wz=parent.position.z+z,hash=Math.abs(Math.round(wx*107+wz*71)),type=hash%4,variant=Math.abs(Math.round(wx*83-wz*157))%3,model=this.botanical103(type,variant);
+   g.rotation.y=(hash%37)*.1698;this.contact(g,0,0,.33,.28);
+   const wood=new T.Mesh(model.wood,this.material(model.bark,"wood"));wood.castShadow=true;wood.receiveShadow=true;g.add(wood);
+   if(!this.leafMaterial){this.leafMaterial=new T.MeshStandardMaterial({color:"#ffffff",vertexColors:true,side:T.DoubleSide,roughness:.88});this.leafMaterial.onBeforeCompile=shader=>{shader.uniforms.flWind=this.windUniform;shader.vertexShader="uniform float flWind;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nfloat flLeafPhase=instanceMatrix[3].x*9.0+instanceMatrix[3].z*6.0; transformed.x+=sin(flWind*1.35+flLeafPhase+position.y*3.0)*0.024; transformed.z+=cos(flWind*0.93+flLeafPhase+position.x*5.0)*0.016;");};this.leafMaterial.customProgramCacheKey=()=>"football-leaf-cluster-103";}
+   const near=new T.InstancedMesh(this.foliageGeometry(type===1?52:58),this.leafMaterial,model.clusters.length),far=new T.InstancedMesh(this.foliageGeometry(15),this.leafMaterial,model.clusters.length),d=new T.Object3D();
+   model.clusters.forEach((c,i)=>{d.position.set(c.x,c.y,c.z);d.rotation.set(.16*Math.sin(c.a),c.a,.14*Math.cos(c.a));d.scale.set(c.k*(type===2?1.18:1),c.k*(type===1?1.40:type===2?.78:1),c.k);d.updateMatrix();near.setMatrixAt(i,d.matrix);far.setMatrixAt(i,d.matrix);const col=new T.Color(model.palette[c.shade]);near.setColorAt(i,col);far.setColorAt(i,col);});
+   for(const m of [near,far]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;g.add(m);}near.castShadow=true;far.castShadow=false;far.visible=false;this.foliageLOD.push({g,near,far});
+ }
+ // Tiny native meadow flowers, vertex colored and instanced only in already accepted grass locations.
+ meadowFlower103(){
+   const key="meadowFlower103";if(this.geoCache.has(key))return this.geoCache.get(key);
+   const T=this.T,v=[],c=[],idx=[];const tri=(a,b,d,col)=>{const i=v.length/3;v.push(...a,...b,...d);for(let n=0;n<3;n++)c.push(...col);idx.push(i,i+1,i+2);};
+   for(let stem=0;stem<3;stem++){const angle=stem*2.399963,x=Math.cos(angle)*.003,z=Math.sin(angle)*.003,h=.011+stem*.003;
+     tri([x-.0008,0,z],[x+.0008,0,z],[x,h,z],[.26,.43,.15]);tri([x,0,z-.0008],[x,0,z+.0008],[x,h,z],[.26,.43,.15]);
+     tri([x,h*.36,z],[x+.004,h*.55,z+.001],[x,h*.62,z],[.35,.55,.21]);
+     const petal=stem===0?[.93,.83,.50]:stem===1?[.88,.89,.76]:[.67,.53,.78];
+     for(let j=0;j<5;j++){const a=j*Math.PI*2/5,ux=Math.cos(a),uz=Math.sin(a),r=.0032;tri([x,h,z],[x+ux*r-uz*.0012,h+.0009,z+uz*r+ux*.0012],[x+ux*r+uz*.0012,h+.0009,z+uz*r-ux*.0012],petal);}
+     tri([x-.001,h+.001,z],[x+.001,h+.001,z],[x,h+.001,z+.001],[.82,.57,.17]);
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(v,3));geo.setAttribute("color",new T.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere();this.geoCache.set(key,geo);return geo;
  }
 
  lamp(parent,x,z,modern){
@@ -2163,7 +2212,10 @@ class FootballScene3D extends React.Component {
    const T=this.T;const geo=this.grassTuftGeometry();const mat=new T.MeshStandardMaterial({color:"#a1b77b",vertexColors:true,roughness:1,side:T.DoubleSide});mat.onBeforeCompile=s=>{s.uniforms.flWind=this.windUniform;s.vertexShader="uniform float flWind;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nfloat tip=position.y*position.y*24.0; transformed.x+=tip*sin(flWind*1.6+instanceMatrix[3].x*2.0+instanceMatrix[3].z); transformed.z+=tip*cos(flWind*1.1+instanceMatrix[3].z*2.0);");};mat.customProgramCacheKey=()=>"grass94";
    let seed=43;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296),dummy=new T.Object3D();
    for(let bx=0;bx<WORLD_W;bx+=8)for(let bz=0;bz<WORLD_H;bz+=8){const coords=[];for(let n=0;n<360;n++){const x=bx+rand()*Math.min(8,WORLD_W-bx)-.5,z=bz+rand()*Math.min(8,WORLD_H-bz)-.5;if(lotCollision(places,x,z,.13)||Math.abs(x-Math.round(x))<.095||Math.abs(z-Math.round(z))<.095||vertical.some(q=>Math.abs(x-q)<.29)||horizontal.some(q=>Math.abs(z-q)<.29)||places.some(p=>p.id!=="street"&&Math.hypot(p.x-x,p.y-z)<(p.landmark==="largePitch"?1.8:.70)))continue;coords.push([x,z,rand()*6.28,.6+rand()*.65,rand()]);}if(!coords.length)continue;
-     const g=new T.Group(),cx=bx+4,cz=bz+4;g.position.set(cx,0,cz);const mesh=new T.InstancedMesh(geo,mat,coords.length);coords.forEach(([x,z,a,k,c],i)=>{dummy.position.set(x-cx,0,z-cz);dummy.rotation.set(0,a,0);dummy.scale.set(k,k,k);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color().setRGB(.65+c*.25,.80+c*.18,.55+c*.25));});mesh.instanceMatrix.needsUpdate=true;g.add(mesh);this.scene.add(g);this.blocks.push({g,x:cx,z:cz,grass:true});}
+     const g=new T.Group(),cx=bx+4,cz=bz+4;g.position.set(cx,0,cz);const mesh=new T.InstancedMesh(geo,mat,coords.length);coords.forEach(([x,z,a,k,c],i)=>{dummy.position.set(x-cx,0,z-cz);dummy.rotation.set(0,a,0);dummy.scale.set(k,k,k);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color().setRGB(.65+c*.25,.80+c*.18,.55+c*.25));});mesh.instanceMatrix.needsUpdate=true;g.add(mesh);
+     const flowers=coords.filter(([x,z,a,k,c],i)=>i%5===0&&c>.40).slice(0,32);
+     if(flowers.length){const flowerMat=this.meadowMat103||(this.meadowMat103=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1})),patch=new T.InstancedMesh(this.meadowFlower103(),flowerMat,flowers.length);flowers.forEach(([x,z,a,k],i)=>{dummy.position.set(x-cx,0,z-cz);dummy.rotation.set(0,a,0);dummy.scale.setScalar(k);dummy.updateMatrix();patch.setMatrixAt(i,dummy.matrix);});patch.instanceMatrix.needsUpdate=true;patch.computeBoundingSphere();patch.receiveShadow=true;g.add(patch);}
+     this.scene.add(g);this.blocks.push({g,x:cx,z:cz,grass:true});}
  }
 
  interiorViewTexture(){const key="home-window";if(this.textures.has(key))return this.textures.get(key);const T=this.T,c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d"),grad=g.createLinearGradient(0,0,0,256);grad.addColorStop(0,"#86c2e0");grad.addColorStop(.60,"#d2e8de");grad.addColorStop(1,"#a1be90");g.fillStyle=grad;g.fillRect(0,0,512,256);for(let i=0;i<8;i++){const x=i*77-18,y=151+(i%3)*13;g.fillStyle=["#9dbca0","#85ab93","#a9c5a5"][i%3];g.beginPath();g.ellipse(x,y,54,62,0,0,Math.PI*2);g.fill();}g.fillStyle="#c7c9a8";g.fillRect(0,211,512,45);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;this.textures.set(key,tex);return tex;}
@@ -3431,7 +3483,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=1.02'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=1.03'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -3473,7 +3525,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,!l.inside&&!u.sheet&&!u.cityMap&&!u.testPanel&&h(MiniMap89,{app,s}),objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=1.02':'?v=1.02&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,!l.inside&&!u.sheet&&!u.cityMap&&!u.testPanel&&h(MiniMap89,{app,s}),objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=1.03':'?v=1.03&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1]+(st.tattoo!=='none'&&['starter','jacket'].includes(st.equipped.shirts)?' · Coperto dalle maniche: indossa una T-shirt per vederlo. Nello studio tattoo l’avambraccio viene scoperto per l’anteprima.':''))),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -3613,7 +3665,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 1.02"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 1.03"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
