@@ -93,7 +93,7 @@ body{background:#0d1712;color:#edf4e9;font-family:Inter,system-ui,-apple-system,
 .context-info{padding:5px;border-radius:6px;background:#ffffff0b;font-size:10px;color:#d4e5cf}.soft-theme .sim-actionbuttons .context-targets button{min-height:26px;padding:4px 7px;border-radius:7px}.soft-theme .sim-actionbuttons .context-targets button.selected{background:#b9ef72;color:#142710}
 
 .test-banner{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;background:#302d1de8;color:#ffe8a6;border:1px solid #e8c87875;border-radius:8px;padding:4px 8px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}.soft-theme .sim-camera .test-menu-button{color:#ffe8a6;background:#4b4429}.test-panel{position:absolute;z-index:15;top:12%;left:50%;transform:translateX(-50%);width:min(360px,92%);max-height:76%;overflow:auto;background:#182a23f5;color:#eff4e8;border:1px solid #acc59b88;border-radius:16px;padding:14px;box-shadow:0 12px 50px #0008;display:grid;gap:11px}.test-title{display:flex;justify-content:space-between;align-items:center}.test-title strong,.test-title small{display:block}.test-panel small{color:#b6c8b7}.test-panel p{font-size:13px;margin:0}.test-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.test-panel button{background:#d2edb7;color:#233c23;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700}.test-panel select{display:block;width:100%;margin-top:5px;background:#eff4e8;color:#1c3025;padding:8px;border-radius:8px}.test-panel a{color:#c4e7a5;font-size:12px}
-/* Alpha 0.87 — landscape-first touch layout */
+/* Alpha 0.88 — landscape-first touch layout */
 #rotate-device{display:none;position:fixed;inset:0;z-index:2147483647;background:#10251c;color:#edf6e9;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none}
 #rotate-device .rotate-copy{max-width:320px;display:grid;justify-items:center;gap:14px}
 #rotate-device svg{width:88px;height:88px;color:#b9ef72}
@@ -1024,7 +1024,7 @@ class FootballScene3D extends React.Component {
    for(const name of ["idle","walk","jog","run"]){
      const clip=clips.find(c=>c.name===name);if(!clip)continue;resetSource();resetTarget();const action=srcMixer.clipAction(clip);action.reset().setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();
      const frames=Math.max(2,Math.round(clip.duration*30)+1),times=new Float32Array(frames),rot=bones.map(()=>new Float32Array(frames*4)),hip=new Float32Array(frames*3),samples=[],angles=[];
-     for(let i=0;i<frames;i++){const t=Math.min(clip.duration,i/30);times[i]=t;resetSource();action.paused=false;action.enabled=true;srcMixer.setTime(t);source.updateMatrixWorld(true);retarget();
+     for(let i=0;i<frames;i++){const t=clip.duration*i/Math.max(1,frames-1);times[i]=t;resetSource();action.paused=false;action.enabled=true;srcMixer.setTime(t);source.updateMatrixWorld(true);retarget();
        if(uprightRunner&&(name==="run"||name==="jog")){const angle=straighten(name==="run"?6:4,3);if(angle)angles.push(angle);}
        bones.forEach((v,j)=>v.b.quaternion.toArray(rot[j],i*4));pelvis.position.toArray(hip,i*3);
        samples.push(feet.map(f=>f?f.getWorldPosition(new T.Vector3()):new T.Vector3()));
@@ -1128,8 +1128,11 @@ class FootballScene3D extends React.Component {
    }catch(e){d.failed=true;d.model.visible=false;for(const o of d.original)o.visible=true;if(g.userData.hero){g.userData.model.scale.x=g.userData.model.scale.y*(g.userData.fallbackWidth||1);this.setState({heroAsset:false,youngHero:false});console.warn("Avatar pose fallback",e);}return false;}
  }
 
+ animateVehicle88(g,distance,dt,turn,signedSpeed){
+ const v=g.userData.realVehicle;if(!v?.wheels?.length)return;const direction=Number.isFinite(signedSpeed)&&signedSpeed<0?-1:1,travel=Math.max(0,Math.min(3,distance))*direction,desired=Math.max(-.46,Math.min(.46,turn*.34*direction));v.steerAngle+=(desired-v.steerAngle)*(1-Math.exp(-Math.max(0,dt)*9));for(const w of v.wheels){if(!w.roll)continue;w.roll.rotation.x=(w.roll.rotation.x+travel/Math.max(.12,w.radius))%(Math.PI*2);w.steer.rotation.y=w.front?v.steerAngle:0;}
+ }
  animatePerson(g,walk,t,strength=1,dt=.033,speed=0){
-   const a=g.userData.anim||(g.userData.anim={phase:0,blend:0});const want=walk?strength:0;a.blend+=(want-a.blend)*(1-Math.exp(-dt*12));a.phase+=dt*(speed>2.1?15:10.5);const wave=Math.sin(a.phase),stride=a.blend,run=Math.max(0,Math.min(1,(speed-1.8)/2.3));
+   const a=g.userData.anim||(g.userData.anim={phase:0,blend:0});const want=walk?strength:0;a.blend+=(want-a.blend)*(1-Math.exp(-dt*12));a.phase=(a.phase+dt*Math.max(3,Math.min(17,speed*3.6+3))*Math.min(1,a.blend+.12))%(Math.PI*2);const wave=Math.sin(a.phase),stride=a.blend,run=Math.max(0,Math.min(1,(speed-1.8)/2.3));
    for(const k of g.userData.limbs){const phase=wave*k.sign;k.leg.rotation.x=phase*(.48+.18*run)*stride;k.knee.rotation.x=Math.max(0,-phase)*(.65+.25*run)*stride;k.arm.rotation.x=-phase*(.32+.23*run)*stride;k.elbow.rotation.x=-.12-run*.65-Math.max(0,phase)*.18*stride;}
    g.userData.model.position.y=(g.userData.baseY||0)+(Math.abs(wave)*.03*stride+Math.sin(t*.002)*.004*(1-Math.min(1,stride)))/(g.userData.metres||1);g.userData.model.rotation.x=(g.userData.hero?.025:.09)*run;
  }
@@ -1419,8 +1422,8 @@ class FootballScene3D extends React.Component {
        const make=(base,color,target)=>{const out=base.clone(true);out.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;if(o.material&&!Array.isArray(o.material)&&/paint/i.test(o.material.name)&&!/black|roof|stripe/i.test(o.material.name)){o.material=o.material.clone();if(color)o.material.color.set(color);}if(target){o.userData.target=target;this.hits.push(o);}});return out;};
        for(const slot of this.vehicleSlots.filter(x=>x.kind===kind)){
          const root=new T.Group(),high=make(main,slot.color,slot.target),far=make(low,slot.color,slot.target);root.add(high,far);far.visible=false;
-         const wheels=[];for(const [axle,template] of [["front",front],["rear",rear]])for(const side of [-1,1]){const wh=make(template,undefined,slot.target);wh.position.set(side*meta[axle][0],meta.hub,meta[axle][1]);wh.scale.x=side===-1?1:-1;root.add(wh);wheels.push(wh);}
-         root.rotation.y=Math.PI;const old=slot.g.children.slice();slot.g.scale.setScalar(1/metres(slot.inside));slot.g.add(root);for(const node of old)node.visible=false;slot.g.userData.realVehicle={high,far,wheels};count++;
+         const wheels=[];for(const [axle,template] of [["front",front],["rear",rear]])for(const side of [-1,1]){const steer=new T.Group(),roll=new T.Group(),wh=make(template,undefined,slot.target);steer.position.set(side*meta[axle][0],meta.hub,meta[axle][1]);wh.scale.x=side===-1?1:-1;roll.add(wh);steer.add(roll);root.add(steer);wheels.push({steer,roll,front:axle==="front",radius:meta.hub});}
+         root.rotation.y=Math.PI;const old=slot.g.children.slice();slot.g.scale.setScalar(1/metres(slot.inside));slot.g.add(root);for(const node of old)node.visible=false;slot.g.userData.realVehicle={high,far,wheels,spin:0,steerAngle:0};count++;
        }
      }catch(e){console.warn("Football Life vehicle fallback",kind,e);}
    }if(!this.dead&&this.scene===scene)this.setState({carAssets:count});}catch(e){console.warn("Football Life vehicles",e);}
@@ -2868,15 +2871,15 @@ class FootballScene3D extends React.Component {
      if(view){view.heading=Math.PI-model.rotation.y;if((view.recenter||(l.travel==='vehicle'&&!this.drag&&t>view.manualUntil)||(!view.active&&!this.drag&&t>view.manualUntil&&moving===false))){const delta=Math.atan2(Math.sin(view.heading-view.yaw),Math.cos(view.heading-view.yaw));view.yaw+=delta*(1-Math.exp(-dt*3.4));if(Math.abs(delta)<.012)view.recenter=false;}}
      if(!this.animateDetailed(this.player,moving,dt,quality,0,physicalSpeed,travel,turn))this.animatePerson(this.player,moving,t,strength,dt,physicalSpeed);
      if(this.player.userData.marker){this.player.userData.marker.visible=false;}
-     const first=u.cameraMode==="first"&&!(u.mapView==="full"&&!l.inside),third=u.cameraMode==="third"&&!(u.mapView==="full"&&!l.inside);this.player.visible=!first&&(l.travel!=="vehicle"||l.inside);this.carActor.visible=!first&&l.travel==="vehicle"&&!l.inside;this.carActor.position.copy(this.player.position);this.carActor.rotation.y=this.player.userData.model.rotation.y;
+     const first=u.cameraMode==="first"&&!(u.mapView==="full"&&!l.inside),third=u.cameraMode==="third"&&!(u.mapView==="full"&&!l.inside);this.player.visible=!first&&(l.travel!=="vehicle"||l.inside);this.carActor.visible=!first&&l.travel==="vehicle"&&!l.inside;this.carActor.position.copy(this.player.position);this.carActor.rotation.y=this.player.userData.model.rotation.y;if(l.travel==="vehicle"&&!l.inside)this.animateVehicle88(this.carActor,travel,dt,turn,manual?.driveSpeed);
      this.parked.visible=!!l.car&&!l.inside&&l.travel==="walk";if(this.parked.visible)this.parked.position.set(l.car.x+.16,0,l.car.y+.14);
      for(const [i,n] of s.npcs.entries()){
        const g=this.people[i],q=places.find(a=>a.id===n.location);if(!g)continue;
        g.visible=l.inside?n.location===s.location:!!q&&q.id!=="street";if(g.visible&&!l.inside&&q&&Math.hypot(q.x-position.x,q.y-position.y)>14&&u.mapView!=='full')g.visible=false;if(!g.visible)continue;
        let x,z;{const point=npcPoint(s,n,i,places);if(!point)continue;x=point.x;z=point.y;}
-       const np=new T.Vector3(x,0,z),dist=g.position.distanceTo(np);
-       if(this.snapNPC||dist>5)g.position.copy(np);else g.position.lerp(np,1-Math.exp(-dt*4));
-       const walkingNpc=dist>.02&&!this.snapNPC,npcSpeed=walkingNpc?Math.min(1.7,dist*m*4):0;g.userData.model.rotation.y=Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z);if(!this.animateDetailed(g,walkingNpc,dt,quality,g.position.distanceTo(this.player.position),npcSpeed))this.animatePerson(g,walkingNpc,t+i*95,.74,dt,npcSpeed);
+       const np=new T.Vector3(x,0,z),dist=g.position.distanceTo(np),ox=g.position.x,oz=g.position.z;
+       if(this.snapNPC||dist>5)g.position.copy(np);else{const step=Math.min(dist,1.7*dt/m);if(dist>.00001)g.position.lerp(np,step/dist);}
+       const dx=g.position.x-ox,dz=g.position.z-oz,walkingNpc=dist>.003&&!this.snapNPC&&dist<=5,npcSpeed=walkingNpc?Math.hypot(dx,dz)*m/Math.max(.008,dt):0,face=walkingNpc?Math.atan2(dx,dz):g.position.distanceTo(this.player.position)*m<3.5?Math.atan2(this.player.position.x-g.position.x,this.player.position.z-g.position.z):g.userData.model.rotation.y;const delta=Math.atan2(Math.sin(face-g.userData.model.rotation.y),Math.cos(face-g.userData.model.rotation.y));g.userData.model.rotation.y+=delta*(1-Math.exp(-dt*7));if(!this.animateDetailed(g,walkingNpc,dt,quality,g.position.distanceTo(this.player.position),npcSpeed))this.animatePerson(g,walkingNpc,t+i*95,.74,dt,npcSpeed);
      }this.snapNPC=false;
      const full=u.mapView==="full"&&!l.inside;if(!l.inside&&this.foliageLOD.length&&(!this.lastFoliageCheck||t-this.lastFoliageCheck>350)){this.lastFoliageCheck=t;const v=new T.Vector3(),limit=quality==="high"?3.8:quality==="low"?1.5:2.6;for(const f of this.foliageLOD){f.g.getWorldPosition(v);const near=!full&&v.distanceTo(this.player.position)<limit;f.near.visible=near;f.far.visible=!near;if(f.branches)f.branches.visible=near;}}for(const slot of this.vehicleSlots){const v=slot.g.userData.realVehicle;if(!v)continue;const dist=slot.g.position.distanceTo(this.player.position)*metres(l.inside);v.high.visible=quality!=="low"&&dist<30;v.far.visible=!v.high.visible;}this.updateVisibility80(this.player.position,quality,full,t);const center=full?new T.Vector3((WORLD_W-1)/2,0,(WORLD_H-1)/2):this.player.position;
      this.focus.lerp(center,1-Math.exp(-dt*(third?14:8)));const angle=(u.camAngle||0)*Math.PI/2+.75,zoom=Math.max(.7,Math.min(1.9,u.camZoom||1));
@@ -3337,7 +3340,7 @@ function TestPanel({app,s,u}){const h=react_1.default.createElement,button=(id,l
  h('p',null,'Guida subito senza requisiti di età, denaro o patente. Tutto è simulato.'),
  h('div',{className:'test-grid'},button('home','Entra nella nuova casa'),button('drive','Guida coupé sportiva','sport'),button('drive','Guida city car','city'),button('property','Visita la villa','villa'),button('property','Visita l’appartamento','flat'),button('match','Prova una partita'),button('resources','Ripristina risorse'),button('daylight','Luce diurna','day'),button('daylight','Tramonto','sunset'),button('daylight','Notte','night')),
  h('label',null,'Raggiungi un luogo',h('select',{value:'',onChange:e=>e.target.value&&app.testAction('goto',e.target.value)},h('option',{value:''},'Scegli una destinazione…'),...engine_ts_1.places.filter(p=>p.id!=='street').map(p=>h('option',{key:p.id,value:p.id},p.name)))),
- h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.87'},'Torna alla carriera normale'));
+ h('small',null,'Gli edifici scenografici e le funzioni non ancora sviluppate rimangono indisponibili.'),h('a',{href:'?v=0.88'},'Torna alla carriera normale'));
 }
 
 function isPortrait(){return window.matchMedia('(orientation: portrait)').matches;}
@@ -3367,7 +3370,7 @@ function SimWorld({app,s,u}){
   const confirm=h('div',{className:'confirm-bar'},h('p',{className:'muted'},choice?'Fine prevista: G'+(s.day+Math.floor(hours/24))+' · '+(choice.id==='routine'?'07:00':String(hours%24).padStart(2,'0')+':'+String(l.minute).padStart(2,'0')):'Seleziona un’opzione.'),skipped&&h('p',{className:'world-warning'},'Attenzione: salterai partite.'),h('button',{className:'primary',disabled:!choice||!!choice.disabled||busy,onClick:()=>app.confirmWorld()},choice?'Conferma · '+choice.label:'Conferma scelta'));
   sheet=h('div',{className:'sim-sheet'},heading,tabs,opts.length===0&&h('p',{className:'muted'},'Nessuna azione specifica disponibile qui.'),rows,confirm);
  }
- return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.87':'?v=0.87&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
+ return h('div',{className:'sim-world'},h('div',{className:'sim-stage'},scene,top,clock,agenda,camera,objective,controls,hint,TEST_MODE&&h('div',{className:'test-banner'},'MODALITÀ PROVA',l.travel==='vehicle'?' · '+(u.testSpeed||0)+' km/h':''),sheet,u.cityMap&&h(DistrictMap,{app,s,u}),TEST_MODE&&u.testPanel&&h(TestPanel,{app,s,u})),h('div',{className:'sim-foot'},h('button',{onClick:()=>app.ui({style:'classic',sheet:false,choice:'',context:null})},'Visuale classica'),h('a',{href:TEST_MODE?'?v=0.88':'?v=0.88&test=1',style:{color:'#bbdca7',fontSize:'11px'}},TEST_MODE?'Carriera normale':'Modalità prova'),h('span',null,'Simulazione locale · salvataggio automatico')));
 }
 function StylePanel({s,app}){const h=react_1.default.createElement,l=s.life,st=l.style,home=l.inside&&['home','apartment','villa'].includes(s.location);const group=(cat,label)=>h('section',{key:cat,className:'style-group'},h('h3',null,label),...st.owned[cat].map(id=>{const v=styleItem(cat,id),selected=st.equipped[cat]===id;return h('button',{key:id,className:'style-item'+(selected?' selected':''),disabled:!home||selected,onClick:()=>app.ui({styleChoice:'wear:'+cat+':'+id})},h('span',{className:'style-swatch',style:{background:v[3]}}),h('span',null,v[1]),h('small',null,selected?'Indossato':app.state.ui.styleChoice==='wear:'+cat+':'+id?'Selezionato':'Disponibile'));}));const choose=app.state.ui.styleChoice,valid=home&&worldOptions(s,'activity').some(o=>o.id===choose&&!o.disabled);
 return h('section',{className:'panel'},h('p',{className:'eyebrow'},'PERSONALIZZAZIONE'),h('h2',null,'Il tuo stile'),h('p',{className:'muted'},home?'Scegli un capo del guardaroba e conferma.':'Puoi cambiare i vestiti nel guardaroba di casa. Acquista nuovi capi nei negozi dei tre quartieri.'),h('div',{className:'style-current'},h('strong',null,'Look attuale'),h('p',null,'Capelli: '+styleItem('hair',st.hair)[1]),h('p',null,'Tatuaggio: '+styleItem('tattoo',st.tattoo)[1]+(st.tattoo!=='none'&&['starter','jacket'].includes(st.equipped.shirts)?' · Coperto dalle maniche: indossa una T-shirt per vederlo. Nello studio tattoo l’avambraccio viene scoperto per l’anteprima.':''))),group('shirts','Parte superiore'),group('pants','Pantaloni'),group('shoes','Scarpe'),h('button',{className:'primary',disabled:!valid,onClick:()=>{const n=performWorld(s,choose);if(n!==s)app.commit(n);app.ui({styleChoice:''});}},'Conferma outfit'),h('button',{onClick:()=>app.ui({tab:'Mondo',cameraMode:'third',styleChoice:''})},'Vedi personaggio nel mondo'));}
@@ -3507,7 +3510,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("h1", null,
                         "FOOTBALL LIFE",
                         react_1.default.createElement("span", null, " / LE ORIGINI")),
-                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.87"))),
+                    react_1.default.createElement("p", null, "SIMULATORE DI CARRIERA E VITA \u00B7 ALPHA 0.88"))),
             react_1.default.createElement("div", { className: "status" },
                 react_1.default.createElement("i", null),
                 " LOCALE \u00B7 OFFLINE")),
