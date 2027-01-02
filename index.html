@@ -781,7 +781,7 @@ class FootballScene3D extends React.Component {
      else{val=.83+cloud*.13+(fine-.5)*.045;h=.5+(med-.5)*.12+(fine-.5)*.08;ro=.83+cloud*.13;}
      const i=y*N+x,j=i*4;heights[i]=h;for(let k=0;k<3;k++){A.data[j+k]=Math.round(cl(val*tint[k])*255);R.data[j+k]=Math.round(cl(ro)*255);}A.data[j+3]=R.data[j+3]=255;
    }
-   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const at=(x,y)=>heights[((y+N)%N)*N+(x+N)%N],dx=(at(x-1,y)-at(x+1,y))*.72,dy=(at(x,y+1)-at(x,y-1))*.72,len=Math.hypot(dx,dy,1),i=(y*N+x)*4;B.data[i]=127.5+127.5*dx/len;B.data[i+1]=127.5+127.5*dy/len;B.data[i+2]=127.5+127.5/len;B.data[i+3]=255;}
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const at=(x,y)=>heights[((y+N)%N)*N+(x+N)%N],gain=kind==="water"?12:kind==="wood"||kind==="brick"||kind==="roof"?1.05:.72,dx=(at(x-1,y)-at(x+1,y))*gain,dy=(at(x,y+1)-at(x,y-1))*gain,len=Math.hypot(dx,dy,1),i=(y*N+x)*4;B.data[i]=127.5+127.5*dx/len;B.data[i+1]=127.5+127.5*dy/len;B.data[i+2]=127.5+127.5/len;B.data[i+3]=255;}
    g.putImageData(A,0,0);ng.putImageData(B,0,0);rg.putImageData(R,0,0);
    const texture=(c,color)=>{const t=new T.CanvasTexture(c);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());return t;};
    const resize=(src,n)=>{if(src.width===n)return src;const c=document.createElement("canvas");c.width=c.height=n;c.getContext("2d").drawImage(src,0,0,n,n);return c;};const result={map:texture(al,true),normalMap:texture(resize(normal,["wood","marble","onyx","brick","paving","roof","water"].includes(kind)?1024:512),false),roughnessMap:texture(resize(rough,512),false)};for(const [k,t] of Object.entries(result))this.textures.set(key+":"+k,t);this.pbrCache.set(key,result);return result;
@@ -942,7 +942,7 @@ class FootballScene3D extends React.Component {
      if(outfit&&outfit.tattoo!=="none"&&sign===-1&&!covered){const tex=this.inkTexture(outfit.tattoo),geo=new T.CylinderGeometry(.030,.021,.089,32,8,true),ink=new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.12,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide}),decal=new T.Mesh(geo,ink);decal.position.y=-.041;decal.renderOrder=2;elbow.add(decal);}
      limbs.push({leg,knee,arm,elbow,sign});
    }
-   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)for(const key of ["map","normalMap","roughnessMap","metalnessMap","aoMap"]){const tex=m[key];if(tex?.isTexture){tex.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;}}}});
    g.userData.model=model;g.userData.limbs=limbs;g.userData.hero=hero;return g;
  }
  normalizePerson(g,height,inside){const model=g.userData.model;model.updateMatrixWorld(true);const box=new this.T.Box3().setFromObject(model),raw=box.max.y-box.min.y,k=(height/metres(inside))/raw;model.scale.setScalar(k);model.position.y=-box.min.y*k;g.userData.baseY=model.position.y;g.userData.personHeight=height;g.userData.metres=metres(inside);for(const child of g.children)if(child!==model&&child.isMesh){child.scale.multiplyScalar(k);child.position.multiplyScalar(k);}}
@@ -1188,7 +1188,7 @@ class FootballScene3D extends React.Component {
  configureCinematic(){this.disposeCinematic();this.cinematicFailed=false;}
  renderWorld(quality,inside,dt){
    const T=this.T,renderer=this.renderer;
-   if(quality==="low"||!this.cinematicModules||this.cinematicFailed||!renderer.capabilities.isWebGL2){renderer.render(this.scene,this.camera);return;}
+   if(quality==="low"||!this.cinematicModules||this.cinematicFailed||!renderer.capabilities.isWebGL2){if(this.cinematic)this.disposeCinematic();renderer.render(this.scene,this.camera);return;}
    try{
      if(this.cinematic&&this.cinematicQuality!==quality)this.disposeCinematic();
      const plan=this.displayPlan52(this.width||1,this.height||1,window.devicePixelRatio||1,quality,this.renderScale||1);
@@ -1196,10 +1196,10 @@ class FootballScene3D extends React.Component {
        const {EffectComposer,RenderPass,GTAOPass,OutputPass,UnrealBloomPass,ShaderPass,FXAAShader}=this.cinematicModules;
        const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
        // Multisampled scene buffer; final FXAA also cleans edges in transparent and postprocessed objects.
-       target.samples=quality==="high"?Math.min(2,renderer.capabilities.maxSamples||0):0;
+       target.samples=quality==="high"&&renderer.extensions.has("EXT_color_buffer_float")?Math.min(2,renderer.capabilities.maxSamples||0):0;
        const composer=new EffectComposer(renderer,target);composer.setPixelRatio(1);this.cinematic=composer;this.cinematicQuality=quality;this.renderPass=new RenderPass(this.scene,this.camera);composer.addPass(this.renderPass);
-       if(GTAOPass){try{const ao=new GTAOPass(this.scene,this.camera,256,256);ao.blendIntensity=inside?.72:.48;ao.updateGtaoMaterial({radius:inside?.29:.075,thickness:inside?.10:.028,distanceFallOff:1,scale:1,samples:quality==="high"?16:8,screenSpaceRadius:false});ao.updatePdMaterial({radius:quality==="high"?5:3,samples:quality==="high"?12:6});this.aoPass=ao;composer.addPass(ao);}catch(e){console.warn("AO disabled",e);}}
-       if(UnrealBloomPass){try{this.bloomPass=new UnrealBloomPass(new T.Vector2(256,144),inside?.12:.08,.25,1.4);composer.addPass(this.bloomPass);}catch(e){console.warn("Bloom disabled",e);}}
+       if(GTAOPass){try{const ao=new GTAOPass(this.scene,this.camera,256,256);ao.blendIntensity=inside?.72:.48;ao.updateGtaoMaterial({radius:inside?.29:.075,thickness:inside?.10:.028,distanceFallOff:1,scale:1,samples:quality==="high"?16:8,screenSpaceRadius:false});ao.updatePdMaterial({radius:quality==="high"?5:3,samples:quality==="high"?12:6});const aoResize=ao.setSize.bind(ao);ao.setSize=(w,h)=>{const factor=Math.min(quality==="high"?.60:.48,1280/Math.max(1,w),720/Math.max(1,h));aoResize(Math.max(1,Math.floor(w*factor)),Math.max(1,Math.floor(h*factor)));};this.aoPass=ao;composer.addPass(ao);}catch(e){console.warn("AO disabled",e);}}
+       if(UnrealBloomPass){try{this.bloomPass=new UnrealBloomPass(new T.Vector2(256,144),inside?.12:.08,.25,1.4);const bloomResize=this.bloomPass.setSize.bind(this.bloomPass);this.bloomPass.setSize=(w,h)=>bloomResize(Math.max(2,Math.floor(w*.5)),Math.max(2,Math.floor(h*.5)));composer.addPass(this.bloomPass);}catch(e){console.warn("Bloom disabled",e);}}
        composer.addPass(new OutputPass());this.fxaaPass=new ShaderPass(FXAAShader);composer.addPass(this.fxaaPass);this.clarityPass=new ShaderPass(this.clarityShader52());composer.addPass(this.clarityPass);
      }
      // The composited image has precisely the same physical size as the canvas.
@@ -1225,7 +1225,7 @@ class FootballScene3D extends React.Component {
        if(this.dead||this.scene!==scene){this.releaseDetail(file.scene);return;}let installed=0;
        for(const slot of slots){const model=file.scene.clone(true);model.updateMatrixWorld(true);const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());if(Math.min(size.x,size.y,size.z)<.0001)continue;
        const root=new T.Group(),pivot=new T.Group();pivot.add(model);root.add(pivot);const expected=slot.w/slot.d,actual=size.x/size.z,turn=Math.abs(Math.log(actual/expected))>Math.abs(Math.log((1/actual)/expected))+.45;model.position.sub(box.getCenter(new T.Vector3()));model.position.y+=size.y/2;pivot.rotation.y=turn?Math.PI/2:0;const sx=turn?size.z:size.x,sz=turn?size.x:size.z;const scale=Math.min(slot.w/sx,slot.h/size.y,slot.d/sz);if(!Number.isFinite(scale)||scale<=0)continue;root.scale.setScalar(scale);root.rotation.y=slot.angle||0;
-       model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.target=slot.target;if(slot.target)this.hits.push(o);if(o.material&&!Array.isArray(o.material)){o.material.roughness=Math.max(name.startsWith("ph:")?.16:.35,o.material.roughness??.5);o.material.envMapIntensity=name.startsWith("ph:")?.95:.72;}}});
+       model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)for(const key of ["map","normalMap","roughnessMap","metalnessMap","aoMap"]){const tex=m[key];if(tex?.isTexture){tex.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;}}o.userData.target=slot.target;if(slot.target)this.hits.push(o);if(o.material&&!Array.isArray(o.material)){o.material.roughness=Math.max(name.startsWith("ph:")?.16:.35,o.material.roughness??.5);o.material.envMapIntensity=name.startsWith("ph:")?.95:.72;}}});
        slot.group.add(root);for(const old of slot.old||[])old.visible=false;count++;installed++;}if(name.startsWith("ph:"))this.assetCounts.premiumLoaded+=installed;this.setState({furnitureAssets:count,premiumLoaded:this.assetCounts.premiumLoaded,premiumFailed:this.assetCounts.premiumFailed});
      }catch(e){if(!this.dead&&this.scene===scene&&name.startsWith("ph:")){this.assetCounts.premiumFailed+=slots.length;this.setState({premiumFailed:this.assetCounts.premiumFailed});}console.warn("Furniture model fallback",name,e);}}));}catch(e){console.warn("Furniture library unavailable",e);}
  }
